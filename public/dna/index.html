@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { color-scheme: light; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; font: 14px system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+</style>
+<!-- artifact:start -->
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Chromosome to Atom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Layout: one full-bleed specimen stage. A log-scale depth gauge runs down the left edge;
+     field notes sit in a single card on the right (a bottom sheet on phones). */
+  :root {
+    --bg: #edf0f6; --vignette: rgba(104, 118, 160, .26);
+    --ink: #141a35; --ink-2: #56617f; --line: #c3cbdb;
+    --card: rgba(255, 255, 255, .88); --chip: #e2e7f1;
+    --accent: #1c5be0; --on-accent: #ffffff; --hl: #f59a12;
+    /* specimen colours, shared by the 3D scene and the legends */
+    --c-chr: #7b58c4; --c-loop: #a591e0; --c-loop-f: #6a3fc4; --c-scaffold: #ef8a2c; --c-dna: #8094ba;
+    --c-strand1: #62779f; --c-strand2: #98a8c6; --c-dim: #d0d6e2;
+    --b-A: #2faa6a; --b-T: #e04a4f; --b-G: #e9a21a; --b-C: #3a7ff2;
+    --h-2A: #efc23e; --h-2B: #dd5a50; --h-3: #4c7ce0; --h-4: #3fae6a;
+    --e-C: #565f6e; --e-N: #3566e2; --e-O: #e2433d; --e-P: #f08b1a; --e-H: #dfe5ee;
+    --p-phos: #f08b1a; --p-sugar: #8d7fd6;
+    --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1024; --vignette: rgba(0, 0, 8, .5);
+      --ink: #e9ecf8; --ink-2: #9ba5c6; --line: #2e3558;
+      --card: rgba(19, 23, 48, .86); --chip: #1f2445;
+      --accent: #74aaff; --on-accent: #071030; --hl: #ffb347;
+      --c-chr: #9478e3; --c-loop: #9a86de; --c-loop-f: #c9b6ff; --c-scaffold: #ff9c45; --c-dna: #8ea2cc;
+      --c-strand1: #7f95c4; --c-strand2: #b3c0dc; --c-dim: #262b4b;
+      --b-A: #3cc37e; --b-T: #f0575c; --b-G: #f5b32e; --b-C: #4f92ff;
+      --h-2A: #f2c94c; --h-2B: #e8665b; --h-3: #5a8af0; --h-4: #49bd76;
+      --e-C: #98a2b4; --e-N: #4d7df2; --e-O: #f0524c; --e-P: #ff9c2e; --e-H: #f3f5fa;
+      --p-phos: #ff9c2e; --p-sugar: #a093ea;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1024; --vignette: rgba(0, 0, 8, .5);
+    --ink: #e9ecf8; --ink-2: #9ba5c6; --line: #2e3558;
+    --card: rgba(19, 23, 48, .86); --chip: #1f2445;
+    --accent: #74aaff; --on-accent: #071030; --hl: #ffb347;
+    --c-chr: #9478e3; --c-loop: #9a86de; --c-loop-f: #c9b6ff; --c-scaffold: #ff9c45; --c-dna: #8ea2cc;
+    --c-strand1: #7f95c4; --c-strand2: #b3c0dc; --c-dim: #262b4b;
+    --b-A: #3cc37e; --b-T: #f0575c; --b-G: #f5b32e; --b-C: #4f92ff;
+    --h-2A: #f2c94c; --h-2B: #e8665b; --h-3: #5a8af0; --h-4: #49bd76;
+    --e-C: #98a2b4; --e-N: #4d7df2; --e-O: #f0524c; --e-P: #ff9c2e; --e-H: #f3f5fa;
+    --p-phos: #ff9c2e; --p-sugar: #a093ea;
+    color-scheme: dark;
+  }
+
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  #app { position: relative; height: 100%; overflow: hidden; }
+  #scroller { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  #scroller::-webkit-scrollbar { display: none; }
+  #scroller:focus-visible { outline-offset: -3px; }
+  #stage { position: sticky; top: 0; height: 100%; overflow: hidden; }
+  #track { height: 450%; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+  #gl.drag { cursor: grabbing; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, var(--vignette) 100%); }
+  #labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+  /* 3D-anchored labels */
+  .lbl { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  .lbl .in { position: absolute; top: 0; display: flex; align-items: center; transform: translateY(-50%); white-space: nowrap; }
+  .lbl[data-side="r"] .in { left: -3px; }
+  .lbl[data-side="l"] .in { right: -3px; flex-direction: row-reverse; }
+  .lbl[data-side="u"] .in { left: 0; top: auto; bottom: -3px; flex-direction: column-reverse; transform: translateX(-50%); }
+  .lbl i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); flex: none; }
+  .lbl u { width: 26px; height: 1px; background: var(--ink-2); flex: none; }
+  .lbl[data-side="u"] u, .lbl[data-side="d"] u { width: 1px; height: var(--lead, 22px); }
+  .lbl[data-side="d"] .in { left: 0; top: -3px; flex-direction: column; transform: translateX(-50%); }
+  .lbl span { font: 500 12px/1.2 var(--font-body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px; }
+  .al { position: absolute; left: 0; top: 0; font: 600 11px/1 var(--font-mono); transform-origin: 0 0; will-change: transform; }
+  .al b { position: absolute; transform: translate(-50%, -50%); font-weight: 600; }
+  #ring { position: absolute; left: 0; top: 0; border: 2px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); }
+  #tip { position: absolute; left: 0; top: 0; z-index: 3; max-width: 230px; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.35; }
+  #tip strong { font-family: var(--font-mono); font-weight: 500; display: block; }
+
+  /* UI overlay grid */
+  #ui { position: absolute; inset: 0; pointer-events: none; display: grid; gap: 10px 14px;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 348px); grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px; }
+  #ui > * { pointer-events: auto; }
+  .halo { text-shadow: 0 0 5px var(--bg), 0 0 2px var(--bg), 0 0 12px var(--bg); }
+
+  #topbar { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
+  #topbar > * { pointer-events: auto; }
+  .brand { min-width: 0; padding: 6px 10px; margin: -6px -10px; }
+  .brand strong { display: block; font: 700 19px/1.1 var(--font-display); letter-spacing: -.01em; }
+  .brand small { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+  .toggles { display: flex; gap: 6px; flex: none; }
+  .tg { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tg::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink-2); }
+  .tg[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
+  .tg:hover { border-color: var(--ink-2); }
+
+  /* depth gauge: a logarithmic ruler, 10 µm at the top to 0.1 nm at the bottom */
+  #gauge { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; pointer-events: none; }
+  #gauge > * { pointer-events: auto; }
+  .plate { background: color-mix(in srgb, var(--bg) 74%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 12px; }
+  .rule-wrap { height: min(462px, 80%); padding: 16px 10px 16px 6px; margin-left: -6px; box-sizing: border-box; }
+  .rule { position: relative; height: 100%; width: 172px; }
+  .rule::before { content: ""; position: absolute; left: 50px; top: 0; bottom: 0; width: 1px; background: var(--ink-2); opacity: .6; }
+  .tick { position: absolute; left: 0; width: 55px; height: 0; }
+  .tick::after { content: ""; position: absolute; left: 43px; top: 0; width: 8px; height: 1px; background: var(--ink-2); }
+  .tick em { position: absolute; right: 16px; top: 0; transform: translateY(-50%); font: 400 10.5px/1 var(--font-mono); color: var(--ink-2); font-style: normal; white-space: nowrap; }
+  .stop { position: absolute; left: 44px; transform: translateY(-50%); display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 3px 4px 3px 0; cursor: pointer; text-align: left; border-radius: 6px; }
+  .stop i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--ink-2); background: var(--bg); flex: none; box-sizing: border-box; }
+  .stop b { font: 500 12.5px/1.15 var(--font-body); color: var(--ink-2); display: block; }
+  .stop small { font: 400 10.5px/1.2 var(--font-mono); color: var(--ink-2); display: block; opacity: .85; }
+  .stop:hover b { color: var(--ink); }
+  .stop[aria-current="true"] i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent); }
+  .stop[aria-current="true"] b { color: var(--ink); font-weight: 600; }
+  #here { position: absolute; left: 30px; width: 0; height: 0; border-left: 9px solid var(--accent); border-top: 6px solid transparent; border-bottom: 6px solid transparent; transform: translateY(-50%); }
+  .zoom { display: flex; gap: 6px; padding-left: 26px; }
+  .zoom button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); cursor: pointer; font: 500 18px/1 var(--font-mono); display: grid; place-items: center; }
+  .zoom button:hover { border-color: var(--ink-2); }
+  .zoom button:disabled { opacity: .4; cursor: default; }
+
+  /* field notes */
+  #card { grid-column: 3; grid-row: 2 / 4; align-self: start; max-height: 100%; overflow-y: auto; min-width: 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 12px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .eyebrow { margin: 0; display: flex; justify-content: space-between; gap: 10px; font: 500 11px/1.2 var(--font-mono); letter-spacing: .07em; color: var(--ink-2); }
+  #c-step { text-transform: uppercase; }
+  #c-title { margin: 0; font: 700 27px/1.08 var(--font-display); letter-spacing: -.015em; text-wrap: balance; }
+  #c-body { margin: 0; font-size: 14px; color: var(--ink); }
+  #c-facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 11px; }
+  #c-facts dt { color: var(--ink-2); }
+  #c-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .sub { margin: 2px 0 -4px; font: 500 11px/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+  #c-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .part { border: 1px solid var(--line); background: var(--chip); border-radius: 8px; padding: 6px 10px 6px 8px; font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .part:hover { border-color: var(--ink-2); }
+  .part[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+  #c-detail { border-left: 2px solid var(--accent); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 7px; }
+  #c-detail h3 { margin: 0; font: 600 14px/1.25 var(--font-body); }
+  #c-detail p { margin: 0; font-size: 13.5px; }
+  #c-detail .formula { font: 400 12px/1.3 var(--font-mono); color: var(--ink-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin: 0; padding: 0; list-style: none; }
+  .legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  #c-tools { display: flex; flex-direction: column; gap: 9px; border-top: 1px solid var(--line); padding-top: 11px; }
+  .seg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: none; padding: 5px 10px; font-size: 12.5px; font-weight: 500; cursor: pointer; color: var(--ink); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  #c-more { display: none; }
+
+  #foot { grid-column: 1 / 3; grid-row: 3; display: flex; align-items: flex-end; gap: 18px; pointer-events: none; min-width: 0; }
+  #scalebar { font: 500 11.5px/1 var(--font-mono); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+  #scalebar i { display: block; height: 7px; border: 1.5px solid var(--ink); border-top: 0; box-sizing: border-box; }
+  #hint { margin: 0 auto 2px; font-size: 12.5px; font-weight: 500; background: var(--ink); color: var(--bg); padding: 7px 14px; border-radius: 999px; transition: opacity .4s; }
+  #hint.gone { opacity: 0; }
+  #fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: var(--bg); }
+  #fallback p { max-width: 42ch; margin: 0; }
+
+  @media (max-width: 780px) {
+    #ui { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px 10px; padding-block: 10px; }
+    .brand strong { font-size: 16px; }
+    .brand small { display: none; }
+    .tg { padding: 5px 10px; }
+    .rule-wrap { height: min(300px, 82%); padding: 12px 4px; margin-left: -4px; }
+    .rule { width: 26px; }
+    .rule::before { left: 12px; }
+    .tick { display: none; }
+    .stop { left: 6px; }
+    .stop span { display: none; }
+    #here { left: -6px; }
+    .zoom { flex-direction: column; padding-left: 0; }
+    #foot { grid-column: 1 / -1; grid-row: 3; }
+    #hint { font-size: 12px; }
+    #card { grid-column: 1 / -1; grid-row: 4; max-height: 44vh; max-height: 44dvh; border-radius: 14px; padding: 13px 14px 12px; gap: 9px; }
+    #c-title { font-size: 21px; }
+    #c-body { font-size: 13.5px; }
+    #card:not(.open) #c-body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #card:not(.open) #c-facts, #card:not(.open) #c-tools { display: none; }
+    #card:not(.open) #c-detail p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    #card:not(.open) #c-detail .legend { display: none; }
+    #c-parts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
+    #c-parts::-webkit-scrollbar { display: none; }
+    .part { flex: none; }
+    #c-more { display: inline-block; }
+    #card.open { max-height: 60vh; max-height: 60dvh; }
+  }
+  @media (prefers-reduced-motion: reduce) { #hint { transition: none; } }
+</style>
+<!-- artifact:end -->
+</head>
+<body>
+<!-- artifact:start -->
+<div id="app">
+  <div id="scroller" tabindex="0" role="region" aria-label="DNA model. Scroll down to zoom in, scroll up to zoom out.">
+    <div id="stage">
+      <canvas id="gl" aria-label="Interactive 3D model of DNA packing, from a whole chromosome down to single atoms"></canvas>
+      <div id="vignette"></div>
+      <div id="labels" aria-hidden="true">
+        <div id="ring" hidden></div>
+        <div id="tip" hidden></div>
+      </div>
+      <div id="ui">
+        <header id="topbar">
+          <div class="brand plate">
+            <strong>Chromosome to Atom</strong>
+            <small>How two metres of DNA are packed, one scale at a time</small>
+          </div>
+          <div class="toggles">
+            <button class="tg" id="t-labels" type="button" aria-pressed="true">Labels</button>
+            <button class="tg" id="t-spin" type="button" aria-pressed="true" title="Gently rock the model">Sway</button>
+          </div>
+        </header>
+
+        <nav id="gauge" aria-label="Scale">
+          <div class="rule-wrap plate"><div class="rule" id="rule"><span id="here"></span></div></div>
+          <div class="zoom">
+            <button id="z-out" type="button" aria-label="Zoom out one scale" title="Zoom out">&minus;</button>
+            <button id="z-in" type="button" aria-label="Zoom in one scale" title="Zoom in">+</button>
+          </div>
+        </nav>
+
+        <aside id="card" aria-label="About this scale">
+          <p class="eyebrow"><span id="c-step"></span><span id="c-scale"></span></p>
+          <h1 id="c-title" aria-live="polite"></h1>
+          <p id="c-body"></p>
+          <dl id="c-facts"></dl>
+          <div id="c-tools" hidden>
+            <div class="seg-row"><span id="lab-repr">Atoms drawn as</span>
+              <span class="seg" role="group" aria-labelledby="lab-repr">
+                <button type="button" id="r-ball" aria-pressed="true">Ball and stick</button><button type="button" id="r-space" aria-pressed="false">Space-filling</button>
+              </span></div>
+            <div class="seg-row"><span id="lab-col">Colour by</span>
+              <span class="seg" role="group" aria-labelledby="lab-col">
+                <button type="button" id="k-el" aria-pressed="true">Element</button><button type="button" id="k-part" aria-pressed="false">Part</button>
+              </span></div>
+            <ul class="legend" id="c-legend"></ul>
+          </div>
+          <h2 class="sub">Explore the parts</h2>
+          <div id="c-parts" role="group" aria-label="Parts at this scale"></div>
+          <div id="c-detail" hidden aria-live="polite"></div>
+          <button class="link" id="c-more" type="button" aria-expanded="false">More detail</button>
+        </aside>
+
+        <div id="foot">
+          <div id="scalebar" class="halo" aria-label="Scale bar"><span id="sb-text"></span><i id="sb-bar"></i></div>
+          <p id="hint">Scroll to zoom in &middot; drag to rotate</p>
+        </div>
+      </div>
+      <div id="fallback" hidden><p></p></div>
+    </div>
+    <div id="track"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const stage = $('#stage'), scroller = $('#scroller'), canvas = $('#gl'), labelLayer = $('#labels');
+const card = $('#card'), gauge = $('#gauge'), topbar = $('#topbar'), rule = $('#rule');
+
+function fail(msg) { const f = $('#fallback'); f.hidden = false; $('p', f).textContent = msg; }
+if (!window.THREE) { fail('The 3D library could not be loaded, so the model cannot be drawn. Check your connection and reload the page.'); return; }
+const T = THREE, V3 = T.Vector3;
+let renderer;
+try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (err) { fail('This browser or device does not support WebGL, which the 3D model needs.'); return; }
+
+/* ------------------------------------------------------------------ helpers */
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const comb = (p, x, a, y, b, z, c) => [p[0] + x[0] * a + y[0] * b + z[0] * c, p[1] + x[1] * a + y[1] * b + z[1] * c, p[2] + x[2] * a + y[2] * b + z[2] * c];
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash3(x, y, z) { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); }
+function noise3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let u = x - xi, v = y - yi, w = z - zi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+  const h = (a, b, c) => hash3(xi + a, yi + b, zi + c);
+  return lerp(lerp(lerp(h(0, 0, 0), h(1, 0, 0), u), lerp(h(0, 1, 0), h(1, 1, 0), u), v), lerp(lerp(h(0, 0, 1), h(1, 0, 1), u), lerp(h(0, 1, 1), h(1, 1, 1), u), v), w);
+}
+
+/* Tubes swept along polylines, merged into one geometry. spec: {pts: flat xyz, r: number | (i, theta) => r, tags: number[]} */
+function buildTubes(specs, radial) {
+  const pos = [], idx = [], tags = []; let base = 0;
+  for (const sp of specs) {
+    const P = sp.pts, n = P.length / 3; if (n < 2) continue;
+    let nx = 0, ny = 0, nz = 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3;
+      let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2], l = Math.hypot(tx, ty, tz) || 1;
+      tx /= l; ty /= l; tz /= l;
+      if (i === 0) { if (Math.abs(tx) < 0.9) { nx = 0; ny = -tz; nz = ty; } else { nx = -tz; ny = 0; nz = tx; } }
+      const d = nx * tx + ny * ty + nz * tz; nx -= d * tx; ny -= d * ty; nz -= d * tz;
+      l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
+      const tag = sp.tags ? sp.tags[i] : 0;
+      for (let j = 0; j < radial; j++) {
+        const th = j / radial * TAU, c = Math.cos(th), s = Math.sin(th), r = typeof sp.r === 'function' ? sp.r(i, th, n) : sp.r;
+        pos.push(P[i * 3] + r * (c * nx + s * bx), P[i * 3 + 1] + r * (c * ny + s * by), P[i * 3 + 2] + r * (c * nz + s * bz));
+        tags.push(tag);
+      }
+      if (i > 0) {
+        const r0 = base + (i - 1) * radial, r1 = base + i * radial;
+        for (let j = 0; j < radial; j++) { const k = (j + 1) % radial; idx.push(r0 + j, r0 + k, r1 + j, r0 + k, r1 + k, r1 + j); }
+      }
+    }
+    base += n * radial;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new T.BufferAttribute(new Float32Array(pos.length).fill(1), 3));
+  g.setIndex(new T.BufferAttribute(base > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
+  g.computeVertexNormals();
+  g.userData.tags = tags;
+  return g;
+}
+function paint(geom, fn) { // fn(tag, out[3])
+  const c = geom.attributes.color, a = c.array, tags = geom.userData.tags, o = [0, 0, 0];
+  for (let i = 0; i < tags.length; i++) { fn(tags[i], o, i); a[i * 3] = o[0]; a[i * 3 + 1] = o[1]; a[i * 3 + 2] = o[2]; }
+  c.needsUpdate = true;
+}
+
+/* ------------------------------------------------------------------ atomic templates
+   One nucleotide of each kind in ideal B-form DNA, in the base-pair frame (Å): x toward the major groove,
+   y toward this strand's sugar, z along the helix axis. The partner strand is the same template turned
+   180° about x. Generated with Open Babel's B-DNA builder. a: [name, element, x, y, z]; b: [i, j, order]. */
+const NT = {"A":{"a":[["P","P",0.807,8.873,-2.08],["O1P","O",0.191,10.199,-1.86],["O2P","O",2.026,8.585,-1.29],["O5'","O",-0.273,7.725,-1.83],["C5'","C",-1.366,7.579,-2.77],["C4'","C",-2.612,7.126,-2.04],["O4'","O",-2.533,5.682,-1.83],["C3'","C",-2.822,7.7,-0.64],["O3'","O",-4.19,7.682,-0.25],["C2'","C",-2.035,6.739,0.24],["C1'","C",-2.251,5.41,-0.47],["N9","N",-1.075,4.503,-0.42],["C8","C",0.255,4.833,-0.5],["N7","N",1.049,3.808,-0.43],["C5","C",0.191,2.734,-0.28],["C6","C",0.418,1.347,-0.15],["N6","N",1.627,0.794,-0.14],["N1","N",-0.658,0.554,-0.03],["C2","C",-1.867,1.105,-0.04],["N3","N",-2.209,2.37,-0.16],["C4","C",-1.111,3.139,-0.28],["H5'1","H",-1.558,8.545,-3.258],["H5'2","H",-1.098,6.831,-3.53],["H4'","H",-3.478,7.382,-2.662],["H1'","H",-3.109,4.901,-0.007],["H2'1","H",-0.968,7.006,0.273],["H2'2","H",-2.439,6.717,1.264],["H3'","H",-2.427,8.726,-0.57],["H8","H",0.61,5.857,-0.611],["H61","H",2.464,1.385,-0.23],["H62","H",1.725,-0.227,-0.041],["H2","H",-2.693,0.411,0.067]],"b":[[0,1,1],[0,3,1],[2,0,2],[3,4,1],[4,5,1],[4,21,1],[5,7,1],[5,23,1],[6,5,1],[7,8,1],[9,7,1],[9,10,1],[9,26,1],[10,6,1],[10,24,1],[11,10,1],[12,11,1],[13,12,2],[13,14,1],[14,20,2],[15,14,1],[15,17,2],[16,15,1],[17,18,1],[18,19,2],[18,31,1],[20,11,1],[20,19,1],[22,4,1],[25,9,1],[27,7,1],[28,12,1],[29,16,1],[30,16,1]]},"T":{"a":[["P","P",0.807,8.873,-2.08],["O1P","O",0.191,10.198,-1.86],["O2P","O",2.025,8.584,-1.29],["O5'","O",-0.273,7.725,-1.83],["C5'","C",-1.365,7.577,-2.77],["C4'","C",-2.612,7.126,-2.04],["O4'","O",-2.532,5.681,-1.83],["C3'","C",-2.822,7.699,-0.64],["O3'","O",-4.19,7.682,-0.25],["C2'","C",-2.035,6.739,0.24],["C1'","C",-2.251,5.41,-0.47],["N1","N",-1.075,4.503,-0.42],["C2","C",-1.32,3.155,-0.27],["O2","O",-2.444,2.697,-0.18],["N3","N",-0.196,2.352,-0.23],["C4","C",1.11,2.766,-0.32],["O4","O",2.038,1.949,-0.27],["C5","C",1.272,4.191,-0.47],["C5M","C",2.682,4.687,-0.58],["C6","C",0.199,5.006,-0.52],["H5'1","H",-1.557,8.544,-3.26],["H5'2","H",-1.097,6.828,-3.529],["H4'","H",-3.477,7.381,-2.662],["H1'","H",-3.108,4.899,-0.007],["H2'1","H",-0.968,7.006,0.272],["H2'2","H",-2.439,6.716,1.264],["H3'","H",-2.427,8.725,-0.57],["H6","H",0.345,6.079,-0.641],["H51","H",3.005,5.097,0.389],["H52","H",2.736,5.471,-1.348],["H53","H",3.343,3.853,-0.86],["H3","H",-0.352,1.37,-0.124]],"b":[[0,1,1],[0,3,1],[2,0,2],[3,4,1],[4,5,1],[4,20,1],[5,7,1],[5,22,1],[6,5,1],[7,8,1],[9,7,1],[9,10,1],[9,25,1],[10,6,1],[10,23,1],[11,10,1],[11,12,1],[12,13,2],[14,12,1],[14,31,1],[15,14,1],[16,15,2],[17,15,1],[17,19,2],[18,17,1],[18,29,1],[19,11,1],[21,4,1],[24,9,1],[26,7,1],[27,19,1],[28,18,1],[30,18,1]]},"G":{"a":[["P","P",0.807,8.873,-2.08],["O1P","O",0.191,10.197,-1.86],["O2P","O",2.025,8.583,-1.29],["O5'","O",-0.273,7.725,-1.83],["C5'","C",-1.366,7.578,-2.77],["C4'","C",-2.612,7.126,-2.04],["O4'","O",-2.532,5.681,-1.83],["C3'","C",-2.822,7.699,-0.64],["O3'","O",-4.19,7.682,-0.25],["C2'","C",-2.035,6.739,0.24],["C1'","C",-2.251,5.41,-0.47],["N9","N",-1.075,4.503,-0.42],["C8","C",0.268,4.812,-0.5],["N7","N",1.06,3.774,-0.42],["C5","C",0.188,2.693,-0.28],["C6","C",0.459,1.312,-0.15],["O6","O",1.544,0.733,-0.13],["N1","N",-0.727,0.564,-0.03],["C2","C",-2.0,1.094,-0.03],["N2","N",-3.002,0.221,0.1],["N3","N",-2.258,2.393,-0.16],["C4","C",-1.124,3.135,-0.28],["H5'1","H",-1.557,8.544,-3.259],["H5'2","H",-1.097,6.829,-3.529],["H4'","H",-3.477,7.381,-2.662],["H1'","H",-3.113,4.897,-0.007],["H2'1","H",-0.968,7.005,0.272],["H2'2","H",-2.439,6.716,1.264],["H3'","H",-2.427,8.725,-0.57],["H8","H",0.636,5.83,-0.619],["H1","H",-0.639,-0.428,0.063],["H21","H",-3.978,0.55,0.1],["H22","H",-2.8,-0.785,0.201]],"b":[[0,1,1],[0,3,1],[2,0,2],[3,4,1],[4,5,1],[4,22,1],[5,6,1],[5,7,1],[5,24,1],[7,8,1],[9,7,1],[9,10,1],[9,27,1],[10,6,1],[10,25,1],[11,10,1],[11,21,1],[12,11,1],[13,12,2],[13,14,1],[14,21,2],[15,14,1],[15,17,1],[16,15,2],[17,18,1],[17,30,1],[18,19,1],[18,20,2],[19,31,1],[21,20,1],[23,4,1],[26,9,1],[28,7,1],[29,12,1],[32,19,1]]},"C":{"a":[["P","P",0.807,8.873,-2.08],["O1P","O",0.191,10.198,-1.86],["O2P","O",2.025,8.584,-1.29],["O5'","O",-0.273,7.725,-1.83],["C5'","C",-1.366,7.578,-2.77],["C4'","C",-2.612,7.126,-2.04],["O4'","O",-2.532,5.681,-1.83],["C3'","C",-2.822,7.699,-0.64],["O3'","O",-4.19,7.682,-0.25],["C2'","C",-2.035,6.739,0.24],["C1'","C",-2.251,5.41,-0.47],["N1","N",-1.075,4.503,-0.42],["C2","C",-1.306,3.139,-0.27],["O2","O",-2.475,2.737,-0.18],["N3","N",-0.045,2.311,-0.22],["C4","C",1.005,2.763,-0.32],["N4","N",2.006,1.896,-0.27],["C5","C",1.272,4.16,-0.47],["C6","C",0.193,4.986,-0.52],["H5'1","H",-1.557,8.543,-3.26],["H5'2","H",-1.097,6.828,-3.529],["H4'","H",-3.478,7.382,-2.662],["H1'","H",-3.108,4.9,-0.007],["H2'1","H",-0.968,7.006,0.272],["H2'2","H",-2.439,6.716,1.264],["H3'","H",-2.427,8.725,-0.57],["H6","H",0.344,6.057,-0.642],["H5","H",2.289,4.543,-0.54],["H41","H",1.811,0.891,-0.152],["H42","H",2.978,2.227,-0.349]],"b":[[0,1,1],[0,3,1],[2,0,2],[3,4,1],[4,5,1],[4,19,1],[5,7,1],[5,21,1],[6,5,1],[7,8,1],[9,7,1],[9,10,1],[9,24,1],[10,6,1],[10,22,1],[11,10,1],[11,12,1],[12,13,2],[14,12,1],[15,14,2],[16,15,1],[16,28,1],[17,15,1],[17,18,2],[18,11,1],[20,4,1],[23,9,1],[25,7,1],[26,18,1],[27,17,1],[29,16,1]]}};
+const COMP = { A: 'T', T: 'A', G: 'C', C: 'G' };
+const HBONDS = { A: [['H62', 'O4']], T: [['H3', 'N1']], G: [['H1', 'N3'], ['H22', 'O2']], C: [['H41', 'O6']] }; // donor H on this base -> acceptor on partner
+
+/* ------------------------------------------------------------------ 1. chromosome space (nm) */
+const CH = { p: 1700, q: 3000, r: 350, x0: 150, k: 0.2, w: 200 };
+const axisX = (y) => CH.x0 + CH.k * (Math.sqrt(y * y + CH.w * CH.w) - CH.w);
+const axisPt = (side, y) => [side * axisX(y), y, 0];
+const axisTan = (side, y) => norm([side * CH.k * y / Math.sqrt(y * y + CH.w * CH.w), 1, 0]);
+function chromatidR(y) {
+  let r = CH.r * (1 - 0.42 * Math.exp(-(y / 240) * (y / 240)));
+  const e = Math.min(CH.p - y, y + CH.q);
+  if (e < CH.r) { const u = 1 - Math.max(0, e) / CH.r; r *= Math.sqrt(Math.max(0, 1 - u * u)); }
+  return r;
+}
+// a chromatin loop as a petal: [radial, axial, out-of-plane]
+function petal(a, L, W, foot, wob, ph) { const c = (1 + Math.cos(a)) / 2; return [L * c, 1.3 * W * Math.sin(a) * c + foot * a / Math.PI, wob * Math.sin(2 * a + ph) * c]; }
+
+// the loop we follow all the way down
+const YF = -1300, S0 = axisPt(1, YF), eT = axisTan(1, YF), eZ = [0, 0, 1], eR = norm(cross(eT, eZ));
+const FL = { L: 320, W: 72, foot: 28 };
+const NA = 1600, LP = new Float64Array((NA + 1) * 3), LS = new Float64Array(NA + 1);
+for (let i = 0; i <= NA; i++) {
+  const pe = petal(-Math.PI + TAU * i / NA, FL.L, FL.W, FL.foot, 0, 0), p = comb(S0, eR, pe[0], eT, pe[1], eZ, 0);
+  LP[i * 3] = p[0]; LP[i * 3 + 1] = p[1]; LP[i * 3 + 2] = p[2];
+  if (i) LS[i] = LS[i - 1] + Math.hypot(p[0] - LP[i * 3 - 3], p[1] - LP[i * 3 - 2], p[2] - LP[i * 3 - 1]);
+}
+{ const mid = LS[NA / 2]; for (let i = 0; i <= NA; i++) LS[i] -= mid; }
+function loopAt(s) { // point and tangent at arclength s from the loop tip
+  let lo = 0, hi = NA;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LS[m] <= s) lo = m; else hi = m; }
+  const f = clamp((s - LS[lo]) / (LS[hi] - LS[lo]), 0, 1), A = lo * 3, B = hi * 3;
+  return { p: [lerp(LP[A], LP[B], f), lerp(LP[A + 1], LP[B + 1], f), lerp(LP[A + 2], LP[B + 2], f)], t: norm([LP[B] - LP[A], LP[B + 1] - LP[A + 1], LP[B + 2] - LP[A + 2]]) };
+}
+
+/* ------------------------------------------------------------------ 2. chromatin fibre: nucleosomes in a two-start zigzag */
+const FIB = { K: 70, dh: 3.4, R: 10.5, delta: 14 * DEG, th0: 90 * DEG, Rw: 4.18, pitch: 2.39, phi0: 1.65 * Math.PI };
+const LINK = 9999, RISE = 0.34, TW = TAU / 10.5;
+const nucs = [];
+for (let k = -FIB.K; k < FIB.K; k++) {
+  const f = loopAt((k + 0.5) * FIB.dh), t = f.t, N = norm(cross(eZ, t));
+  const th = FIB.th0 + k * (Math.PI + FIB.delta);
+  const rh = add(mul(N, Math.cos(th)), mul(eZ, Math.sin(th))), ph = add(mul(N, -Math.sin(th)), mul(eZ, Math.cos(th)));
+  const beta = 0.5 * Math.atan2(FIB.R * 2 * FIB.delta, 2 * FIB.dh);
+  const a = norm(add(mul(t, -Math.cos(beta)), mul(ph, -Math.sin(beta)))), u = mul(rh, -1), v = cross(a, u);
+  nucs.push({ k: k, C: add(f.p, mul(rh, FIB.R)), a: a, u: u, v: v, rh: rh });
+}
+const nucAt = (k) => nucs[k + FIB.K];
+function wrapPt(n, ph) { const c = Math.cos(ph) * FIB.Rw, s = Math.sin(ph) * FIB.Rw, ax = -FIB.pitch * ph / TAU; return comb(n.C, n.u, c, n.v, s, n.a, ax); }
+function wrapTan(n, ph) { const c = Math.cos(ph) * FIB.Rw, s = Math.sin(ph) * FIB.Rw; return norm(comb([0, 0, 0], n.u, -s, n.v, c, n.a, -FIB.pitch / TAU)); }
+
+// DNA path: wrap around each nucleosome (left-handed, 1.65 turns), then a linker to the next
+const path = [], ptag = [];
+for (let q = 0; q < nucs.length; q++) {
+  const n = nucs[q];
+  for (let j = 0; j <= 240; j++) { const p = wrapPt(n, -FIB.phi0 + 2 * FIB.phi0 * j / 240); path.push(p[0], p[1], p[2]); ptag.push(n.k); }
+  if (q < nucs.length - 1) {
+    const m = nucs[q + 1], X = wrapPt(n, FIB.phi0), E = wrapPt(m, -FIB.phi0), L = len(sub(E, X)) * 0.36;
+    const B1 = add(X, mul(wrapTan(n, FIB.phi0), L)), B2 = sub(E, mul(wrapTan(m, -FIB.phi0), L));
+    for (let j = 1; j < 28; j++) {
+      const s = j / 28, r = 1 - s, w0 = r * r * r, w1 = 3 * r * r * s, w2 = 3 * r * s * s, w3 = s * s * s;
+      path.push(w0 * X[0] + w1 * B1[0] + w2 * B2[0] + w3 * E[0], w0 * X[1] + w1 * B1[1] + w2 * B2[1] + w3 * E[1], w0 * X[2] + w1 * B1[2] + w2 * B2[2] + w3 * E[2]); ptag.push(LINK);
+    }
+  }
+}
+// resample to one point per base pair (0.34 nm)
+const PM = ptag.length, cum = new Float64Array(PM);
+for (let i = 1; i < PM; i++) cum[i] = cum[i - 1] + Math.hypot(path[i * 3] - path[i * 3 - 3], path[i * 3 + 1] - path[i * 3 - 2], path[i * 3 + 2] - path[i * 3 - 1]);
+const NBP = Math.floor(cum[PM - 1] / RISE);
+const BP = new Float64Array(NBP * 3), BT = new Int16Array(NBP), TAN = new Float64Array(NBP * 3), NRM = new Float64Array(NBP * 3);
+for (let i = 0, j = 0; i < NBP; i++) {
+  const s = i * RISE; while (j < PM - 2 && cum[j + 1] < s) j++;
+  const f = (s - cum[j]) / (cum[j + 1] - cum[j]);
+  for (let c = 0; c < 3; c++) BP[i * 3 + c] = lerp(path[j * 3 + c], path[j * 3 + 3 + c], f);
+  BT[i] = (ptag[j] === LINK || ptag[j + 1] === LINK) ? LINK : ptag[j];
+}
+{ let n = null;
+  for (let i = 0; i < NBP; i++) {
+    const a = Math.max(0, i - 1) * 3, b = Math.min(NBP - 1, i + 1) * 3, t = norm([BP[b] - BP[a], BP[b + 1] - BP[a + 1], BP[b + 2] - BP[a + 2]]);
+    if (!n) n = norm(cross(t, Math.abs(t[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]));
+    n = norm(sub(n, mul(t, dot(n, t))));
+    TAN.set(t, i * 3); NRM.set(n, i * 3);
+  } }
+const vec = (A, i) => [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]];
+
+// the base pair we end on: middle of the linker between nucleosomes -1 and 0
+let I0; { let iA = 0, iB = -1; for (let i = 0; i < NBP; i++) { if (BT[i] === -1) iA = i; if (BT[i] === 0 && iB < 0) iB = i; } I0 = (iA + iB) >> 1; }
+let TAU0 = 0;
+function bpXc(i) { const t = vec(TAN, i), n = vec(NRM, i), b = cross(t, n), a = TAU0 + (i - I0) * TW; return add(mul(n, Math.cos(a)), mul(b, Math.sin(a))); }
+{ const t0 = vec(TAN, I0), n0 = vec(NRM, I0), b0 = cross(t0, n0);
+  let c = cross(loopAt(0).t, t0); if (len(c) < 0.2) c = cross(eZ, t0);
+  const xs = mul(norm(c), -1); TAU0 = Math.atan2(dot(xs, b0), dot(xs, n0)); }
+
+/* world frame: origin at that base pair. X = across the pair (toward strand 1), Y = helix axis, Z = major-groove side */
+const ORG = vec(BP, I0), EXw = bpXc(I0), EZw = vec(TAN, I0), EYw = cross(EZw, EXw);
+const dirW = (v) => [dot(v, EYw), dot(v, EZw), dot(v, EXw)];
+const toW = (p) => dirW(sub(p, ORG));
+const bpW = (i) => toW(vec(BP, i));
+function frame(i) { const z = dirW(vec(TAN, i)), x = dirW(bpXc(i)); return { p: bpW(i), x: x, y: cross(z, x), z: z }; }
+const qChr = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(EYw[0], EYw[1], EYw[2], 0, EZw[0], EZw[1], EZw[2], 0, EXw[0], EXw[1], EXw[2], 0, 0, 0, 0, 1));
+
+const AT = 12;                               // atoms are drawn for |i - I0| <= AT
+let IDA = NBP, IDB = 0;                       // base pairs drawn as a double-helix cartoon
+for (let i = 0; i < NBP; i++) { if (BT[i] === -4 && i < IDA) IDA = i; if (BT[i] === 3) IDB = i; }
+IDA = Math.max(1, IDA - 22); IDB = Math.min(NBP - 2, IDB + 22);
+let PA = NBP, PB = 0;                         // the two nucleosomes either side of our linker stay solid
+for (let i = 0; i < NBP; i++) { if (BT[i] === -1 && i < PA) PA = i; if (BT[i] === 0) PB = i; }
+PA -= 15; PB += 15;
+const FR = []; for (let i = IDA - 1; i <= IDB + 1; i++) FR.push(frame(i));
+const fr = (i) => FR[i - IDA + 1];
+const SEQ = 'GCATTCAGGTCCAGTCGATACGCTT';
+function baseAt(i) { const r = i - I0; return (r >= -AT && r <= AT) ? SEQ[r + AT] : 'ACGT'[Math.floor(hash3(i * 0.37, 1.7, 9.1) * 4)]; }
+
+/* ------------------------------------------------------------------ scene */
+const scene = new T.Scene();
+scene.fog = new T.Fog(0xffffff, 1, 10);
+const camera = new T.PerspectiveCamera(30, 1, 0.1, 100);
+scene.add(camera);
+const hemi = new T.HemisphereLight(0xffffff, 0x8890b0, 0.9); scene.add(hemi);
+const key = new T.DirectionalLight(0xffffff, 0.7); key.position.set(-0.7, 1.0, 1.1); camera.add(key); camera.add(key.target); key.target.position.set(0, 0, -1);
+const phong = (o) => new T.MeshPhongMaterial(Object.assign({ color: 0xffffff, shininess: 28, specular: 0x1c1c1c }, o || {}));
+const chrGroup = new T.Group(); chrGroup.quaternion.copy(qChr); chrGroup.position.fromArray(toW([0, 0, 0])); scene.add(chrGroup);
+const fades = [];                             // {mat, meshes[], fn(z) -> opacity}
+function fader(meshes, fn, order) { const mat = meshes[0].material; meshes.forEach((m) => { m.renderOrder = order || 0; m.frustumCulled = false; }); fades.push({ mat: mat, meshes: meshes, fn: fn }); }
+
+/* --- chromosome: two sister chromatids */
+const chromatids = [];
+function chromatidMesh(side) {
+  const NR = 150, RS = 44, pos = [], idx = [], meta = [], Ltot = CH.p + CH.q;
+  for (let i = 0; i <= NR; i++) {
+    const t = i / NR, y = -CH.q + Ltot * (t - Math.sin(TAU * t) / TAU * 0.85), c = axisPt(side, y), r0 = chromatidR(y);
+    for (let j = 0; j < RS; j++) {
+      const th = j / RS * TAU, cx = Math.cos(th), cz = Math.sin(th);
+      const px = c[0] + cx * r0, pz = cz * r0;
+      const r = r0 * (1 + 0.16 * (noise3(px / 150 + side * 9, y / 150, pz / 150) - 0.5) + 0.07 * (noise3(px / 55, y / 55 + 31, pz / 55) - 0.5));
+      pos.push(c[0] + cx * r, y, cz * r); meta.push(y);
+    }
+    if (i) { const a = (i - 1) * RS, b = i * RS; for (let j = 0; j < RS; j++) { const k = (j + 1) % RS; idx.push(a + j, b + j, a + k, a + k, b + j, b + k); } }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new T.BufferAttribute(new Float32Array(pos.length).fill(1), 3));
+  g.setIndex(idx); g.computeVertexNormals(); g.userData.tags = meta;
+  const m = new T.Mesh(g, phong({ vertexColors: true, shininess: 14 })); m.userData.side = side; chrGroup.add(m); chromatids.push(m);
+  return m;
+}
+chromatidMesh(1); chromatidMesh(-1);
+const shellFade = (z) => z < 0.45 ? 1 : z < 0.85 ? lerp(1, 0.07, sstep(0.45, 0.85, z)) : 0.07 * (1 - sstep(1.3, 1.7, z));
+fader([chromatids[0]], shellFade, 30); fader([chromatids[1]], shellFade, 31);
+
+/* --- scaffold and chromatin loops (shown for one stretch of one chromatid) */
+const loopOut = (z) => (z < 0.4 ? 0 : 1 - sstep(2.2, 2.6, z));
+const scaffold = (() => {
+  const specs = [1, -1].map((side) => { const pts = []; for (let y = -CH.q + 160; y <= CH.p - 160; y += 24) { const p = axisPt(side, y); pts.push(p[0], p[1], p[2]); } return { pts: pts, r: (i) => 24 * (1 + 0.22 * Math.sin(i * 1.7)) }; });
+  const m = new T.Mesh(buildTubes(specs, 8), phong({ shininess: 20 })); chrGroup.add(m); return m;
+})();
+fader([scaffold], loopOut, 2);
+const rope = (i, th) => 15 * (1 + 0.2 * Math.cos(2 * th - i * 0.9));
+const loopMat = phong({ shininess: 16 }), loopMeshes = [], loopSeeds = [];
+{ const rng = mulberry32(11);
+  const variants = [[300, 66, 26, 26, 0.4], [330, 60, 22, -34, 1.9], [270, 80, 30, 18, 3.1], [315, 54, 20, 40, 4.4], [285, 72, 28, -22, 5.3]];
+  const lists = variants.map(() => []);
+  for (let y = YF - 1000; y <= YF + 1000; y += 54) {
+    const tA = axisTan(1, y), r0 = norm(cross(tA, eZ)), c = axisPt(1, y), sc = chromatidR(y) / CH.r, off = rng() * TAU;
+    for (let q = 0; q < 7; q++) {
+      let al = off + q * TAU / 7 + (rng() - 0.5) * 0.5; al = Math.atan2(Math.sin(al), Math.cos(al));
+      const gam = (rng() - 0.5) * 20 * DEG, bet = (rng() - 0.5) * 110 * DEG, vi = Math.floor(rng() * variants.length), s = sc * (0.82 + 0.24 * rng()), seed = rng();
+      if (Math.abs(y - YF) < 150 && al > -14 * DEG && al < 178 * DEG) continue;     // cut-away so the scaffold and our loop are visible
+      let er = add(mul(r0, Math.cos(al)), mul(eZ, Math.sin(al))), en = add(mul(r0, -Math.sin(al)), mul(eZ, Math.cos(al)));
+      const er2 = add(mul(er, Math.cos(gam)), mul(tA, Math.sin(gam))), et2 = add(mul(er, -Math.sin(gam)), mul(tA, Math.cos(gam)));
+      const et3 = add(mul(et2, Math.cos(bet)), mul(en, Math.sin(bet))), en3 = add(mul(et2, -Math.sin(bet)), mul(en, Math.cos(bet)));
+      const M = new T.Matrix4().set(er2[0] * s, et3[0] * s, en3[0] * s, c[0], er2[1] * s, et3[1] * s, en3[1] * s, c[1], er2[2] * s, et3[2] * s, en3[2] * s, c[2], 0, 0, 0, 1);
+      lists[vi].push({ M: M, seed: seed });
+    }
+  }
+  variants.forEach((v, vi) => {
+    const pts = []; for (let i = 0; i <= 92; i++) { const p = petal(-Math.PI + TAU * i / 92, v[0], v[1], v[2], v[3], v[4]); pts.push(p[0], p[1], p[2]); }
+    const im = new T.InstancedMesh(buildTubes([{ pts: pts, r: rope }], 7), loopMat, lists[vi].length);
+    lists[vi].forEach((e, i) => { im.setMatrixAt(i, e.M); im.setColorAt(i, new T.Color(1, 1, 1)); });
+    im.userData.seeds = lists[vi].map((e) => e.seed); chrGroup.add(im); loopMeshes.push(im);
+  });
+}
+// our loop: the tip section is replaced by the nucleosome fibre as you zoom in
+const SF = FIB.K * FIB.dh + 4;
+function loopPolyline(s0, s1) { const pts = []; const n = Math.max(2, Math.round((s1 - s0) / 7)); for (let i = 0; i <= n; i++) { const p = loopAt(lerp(s0, s1, i / n)).p; pts.push(p[0], p[1], p[2]); } return pts; }
+const focusRest = new T.Mesh(buildTubes([{ pts: loopPolyline(LS[0], -SF), r: rope }, { pts: loopPolyline(SF, LS[NA]), r: rope }], 7), phong({ shininess: 16 }));
+const focusTip = new T.Mesh(buildTubes([{ pts: loopPolyline(-SF, SF), r: rope }], 7), phong({ shininess: 16 }));
+chrGroup.add(focusRest, focusTip);
+let loopGhost = false;
+fader(loopMeshes, (z) => loopOut(z) * (loopGhost ? 0.1 : 1), 3);
+fader([focusRest], loopOut, 4);
+fader([focusTip], (z) => (z < 0.4 ? 0 : 1 - sstep(1.25, 1.6, z)), 20);
+
+/* --- fibre level: DNA as a plain 2 nm tube, histones as eight lobes */
+const ctxFade = (z) => (z < 1.25 ? 0 : lerp(1, 0.09, sstep(2.45, 2.9, z)) * lerp(1, 0.6, sstep(3.3, 4, z)) * (1 - sstep(5.2, 5.6, z)));
+function dnaLine(a, b, step) { const pts = [], tags = []; for (let i = a; ; i += step) { if (i > b) i = b; const w = bpW(i); pts.push(w[0], w[1], w[2]); tags.push(i); if (i === b) break; } return { pts: pts, tags: tags, r: 1.05 }; }
+const dnaFar = new T.Mesh(buildTubes([dnaLine(0, IDA, 3), dnaLine(IDB, NBP - 1, 3)], 6), phong({ vertexColors: true }));
+const dnaNear = new T.Mesh(buildTubes([dnaLine(IDA, IDB, 2)], 7), phong({ vertexColors: true }));
+scene.add(dnaFar, dnaNear);
+fader([dnaFar], ctxFade, 6);
+fader([dnaNear], (z) => (z < 1.25 ? 0 : 1 - sstep(2.45, 2.85, z)), 19);
+const HLOBE = [[40, 1, 2], [-40, 1, 3], [140, 1, 0], [-140, 1, 1], [-40, -1, 2], [40, -1, 3], [-140, -1, 0], [140, -1, 1]]; // angle, layer, histone (0 H2A, 1 H2B, 2 H3, 3 H4)
+const histMat = phong({ shininess: 18 });
+function histones(list, seg, mat) {
+  const im = new T.InstancedMesh(new T.SphereGeometry(1, seg, Math.round(seg * 0.7)), mat, list.length * 8), M = new T.Matrix4(), types = [];
+  list.forEach((n, q) => { const C = toW(n.C), a = dirW(n.a), u = dirW(n.u), v = dirW(n.v);
+    HLOBE.forEach((h, j) => { const p = comb(C, u, 1.6 * Math.cos(h[0] * DEG), v, 1.6 * Math.sin(h[0] * DEG), a, 1.02 * h[1]);
+      M.set(u[0] * 1.8, v[0] * 1.8, a[0] * 1.3, p[0], u[1] * 1.8, v[1] * 1.8, a[1] * 1.3, p[1], u[2] * 1.8, v[2] * 1.8, a[2] * 1.3, p[2], 0, 0, 0, 1); im.setMatrixAt(q * 8 + j, M); im.setColorAt(q * 8 + j, new T.Color(1, 1, 1)); types.push(h[2]); }); });
+  im.userData.types = types; scene.add(im); return im;
+}
+const histMatNear = phong({ shininess: 18 });
+const histFar = histones(nucs.filter((n) => n.k < -1 || n.k > 0), 12, histMat), histNear = histones(nucs.filter((n) => n.k === -1 || n.k === 0), 30, histMatNear);
+fader([histFar], ctxFade, 7); fader([histNear], (z) => (z < 1.25 ? 0 : 1 - sstep(5.35, 5.8, z)), 7);
+
+/* --- double-helix cartoon: two backbone tubes through the phosphates, one slab per base */
+const TP = [0.0807, 0.8873, -0.208];          // phosphorus in the base-pair frame (nm)
+const strandPt = (f, s) => comb(f.p, f.x, TP[0], f.y, s ? -TP[1] : TP[1], f.z, s ? -TP[2] : TP[2]);
+function strandLine(a, b, s) {
+  const pts = [], tags = [];
+  for (let i = a; i <= b; i++) {
+    const p1 = strandPt(fr(i), s); pts.push(p1[0], p1[1], p1[2]); tags.push(i * 2 + s);
+    if (i < b) { const p0 = strandPt(fr(i - 1), s), p2 = strandPt(fr(i + 1), s), p3 = strandPt(fr(Math.min(IDB + 1, i + 2)), s);
+      for (let c = 0; c < 3; c++) pts.push((-p0[c] + 9 * p1[c] + 9 * p2[c] - p3[c]) / 16); tags.push(i * 2 + s); }
+  }
+  return { pts: pts, tags: tags, r: 0.15 };
+}
+const tierRanges = { A: [[I0 - AT, I0 + AT]], B: [[PA, I0 - AT], [I0 + AT, PB]], C: [[IDA, PA], [PB, IDB]] };
+const tierOf = (i) => (Math.abs(i - I0) <= AT ? 'A' : (i >= PA && i <= PB) ? 'B' : 'C');
+const cart = {};
+const slabGeo = new T.BoxGeometry(1, 1, 1);
+for (const tier of ['A', 'B', 'C']) {
+  const specs = []; tierRanges[tier].forEach((r) => { specs.push(strandLine(r[0], r[1], 0), strandLine(r[0], r[1], 1)); });
+  const tube = new T.Mesh(buildTubes(specs, 7), phong({ vertexColors: true, shininess: 40 }));
+  const ids = []; for (let i = IDA; i <= IDB; i++) if (tierOf(i) === tier) ids.push(i * 2, i * 2 + 1);
+  const slabs = new T.InstancedMesh(slabGeo, phong({ shininess: 40 }), ids.length), M = new T.Matrix4();
+  ids.forEach((id, n) => {
+    const i = id >> 1, s = id & 1, f = fr(i), sg = s ? -1 : 1;
+    const q0 = comb(f.p, f.x, -0.03, f.y, 0.035 * sg, f.z, 0), q1 = comb(f.p, f.x, -0.176, f.y, 0.80 * sg, f.z, -0.03 * sg);
+    const d = sub(q1, q0), L = len(d), X = mul(d, 1 / L), Y = norm(cross(f.z, X)), Z = cross(X, Y), c = mul(add(q0, q1), 0.5), w = 0.36, h = 0.1;
+    M.set(X[0] * L, Y[0] * w, Z[0] * h, c[0], X[1] * L, Y[1] * w, Z[1] * h, c[1], X[2] * L, Y[2] * w, Z[2] * h, c[2], 0, 0, 0, 1);
+    slabs.setMatrixAt(n, M); slabs.setColorAt(n, new T.Color(1, 1, 1));
+  });
+  slabs.userData.ids = ids; scene.add(tube, slabs); cart[tier] = { tube: tube, slabs: slabs };
+}
+const cartIn = (z) => (z < 2.45 ? 0 : 1);
+fader([cart.C.tube], (z) => cartIn(z) * ctxFade(z), 8); fader([cart.C.slabs], (z) => cartIn(z) * ctxFade(z), 8);
+fader([cart.B.tube], (z) => cartIn(z) * (1 - sstep(5.35, 5.8, z)), 9); fader([cart.B.slabs], (z) => cartIn(z) * (1 - sstep(5.35, 5.8, z)), 9);
+fader([cart.A.tube], (z) => cartIn(z) * (1 - sstep(4.35, 4.75, z)), 18); fader([cart.A.slabs], (z) => cartIn(z) * (1 - sstep(4.35, 4.75, z)), 18);
+// groove markers (only shown when picked)
+function grooveMesh(sign, off, rad) {
+  const pts = []; for (let i = I0 - 24; i <= I0 + 24; i++) { const f = fr(i), p = comb(f.p, f.x, sign * off, f.y, 0, f.z, 0); pts.push(p[0], p[1], p[2]); }
+  const m = new T.Mesh(buildTubes([{ pts: pts, r: (i, th, n) => rad * Math.min(1, i / 4, (n - 1 - i) / 4) }], 10), new T.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false }));
+  m.visible = false; m.renderOrder = 40; m.frustumCulled = false; scene.add(m); return m;
+}
+const grooveMajor = grooveMesh(1, 0.62, 0.42), grooveMinor = grooveMesh(-1, 0.78, 0.24);
+
+/* --- atoms */
+const ELS = ['C', 'N', 'O', 'P', 'H'], ELNAME = { C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', P: 'Phosphorus', H: 'Hydrogen' };
+const R_BALL = [0.042, 0.041, 0.040, 0.052, 0.026], R_VDW = [0.170, 0.155, 0.152, 0.180, 0.110], R_BOND = 0.0125;
+const PHOS = { P: 1, O1P: 1, O2P: 1, "O5'": 1, "O3'": 1 };
+const NICE = { O1P: 'OP1', O2P: 'OP2', C5M: 'C7', "H5'1": "H5'", "H5'2": "H5''", "H2'1": "H2'", "H2'2": "H2''", H51: 'H71', H52: 'H72', H53: 'H73' };
+const BASENAME = { A: 'Adenine', T: 'Thymine', G: 'Guanine', C: 'Cytosine' };
+const atoms = []; const residues = {};       // residues['rel:strand'] = {map, base, first}
+const bonds = [];                             // {a, b, o, n}
+for (let rel = -AT; rel <= AT; rel++) {
+  const f = fr(I0 + rel), b0 = baseAt(I0 + rel);
+  for (let s = 0; s < 2; s++) {
+    const bt = s ? COMP[b0] : b0, tpl = NT[bt], sg = s ? -1 : 1, first = atoms.length, map = {};
+    tpl.a.forEach((a) => {
+      const p = comb(f.p, f.x, a[2] * 0.1, f.y, a[3] * 0.1 * sg, f.z, a[4] * 0.1 * sg);
+      map[a[0]] = atoms.length;
+      atoms.push({ p: p, el: ELS.indexOf(a[1]), name: a[0], part: PHOS[a[0]] ? 0 : a[0].indexOf("'") >= 0 ? 1 : 2, base: bt, rel: rel, s: s, hb: false });
+    });
+    tpl.b.forEach((b) => bonds.push({ a: first + b[0], b: first + b[1], o: b[2], n: f.z }));
+    residues[rel + ':' + s] = { map: map, base: bt, first: first };
+  }
+}
+for (let rel = -AT; rel <= AT; rel++) for (let s = 0; s < 2; s++) {      // phosphodiester links along each strand
+  const nx = residues[(rel + (s ? -1 : 1)) + ':' + s]; if (nx) bonds.push({ a: residues[rel + ':' + s].map["O3'"], b: nx.map.P, o: 1, n: fr(I0 + rel).z });
+}
+const hbonds = [];                            // {h, acc}
+for (let rel = -AT; rel <= AT; rel++) for (let s = 0; s < 2; s++) {
+  const me = residues[rel + ':' + s], other = residues[rel + ':' + (1 - s)];
+  HBONDS[me.base].forEach((hb) => { const h = me.map[hb[0]], acc = other.map[hb[1]]; hbonds.push({ h: h, acc: acc, rel: rel }); atoms[h].hb = atoms[acc].hb = true; });
+}
+const NAT = atoms.length;
+const atomMesh = new T.InstancedMesh(new T.SphereGeometry(1, 18, 12), phong({ shininess: 60, specular: 0x333333 }), NAT);
+const half = [];                              // half-bonds: {atom, other, c, ux, uy, uz, L, k}
+bonds.forEach((b) => {
+  const A = atoms[b.a].p, B = atoms[b.b].p, d = sub(B, A), L = len(d), uy = mul(d, 1 / L);
+  let ux = cross(uy, b.n); ux = len(ux) < 0.05 ? norm(cross(uy, [1, 0, 0])) : norm(ux); const uz = cross(ux, uy);
+  const offs = b.o === 2 ? [-0.017, 0.017] : [0];
+  offs.forEach((o) => { [[b.a, b.b, 0.25], [b.b, b.a, 0.75]].forEach((e) => {
+    half.push({ atom: e[0], other: e[1], c: comb(A, uy, L * e[2], ux, o, uz, 0), ux: ux, uy: uy, uz: uz, L: L / 2, k: b.o === 2 ? 0.62 : 1 }); }); });
+});
+const bondMesh = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 8, 1, true), phong({ shininess: 50 }), half.length);
+const HBD = 3, hbMesh = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial(), hbonds.length * HBD);
+for (let i = 0; i < NAT; i++) atomMesh.setColorAt(i, new T.Color(1, 1, 1));
+for (let i = 0; i < half.length; i++) bondMesh.setColorAt(i, new T.Color(1, 1, 1));
+for (let i = 0; i < hbonds.length * HBD; i++) hbMesh.setColorAt(i, new T.Color(1, 1, 1));
+[atomMesh, bondMesh, hbMesh].forEach((m) => { m.frustumCulled = false; m.visible = false; scene.add(m); });
+const atomVis = new Float32Array(NAT), atomRad = new Float32Array(NAT);
+
+const anim = { aIn: -1, iso: -1, isoW: 0, space: 0, sig: '' };
+function updateAtoms(z) {
+  const aIn = sstep(4.35, 4.75, z), iso = sstep(5.35, 5.8, z);
+  const sig = aIn.toFixed(4) + iso.toFixed(4) + anim.isoW.toFixed(4) + anim.space.toFixed(4);
+  const on = aIn > 0.001; atomMesh.visible = bondMesh.visible = hbMesh.visible = on;
+  if (!on || sig === anim.sig) { anim.aIn = aIn; anim.iso = iso; return; }
+  anim.sig = sig; anim.aIn = aIn; anim.iso = iso;
+  const vis = (rel) => aIn * (rel === 0 ? 1 - iso * anim.isoW : rel === 1 ? 1 - iso * (1 - anim.isoW) : 1 - iso);
+  const am = atomMesh.instanceMatrix.array;
+  for (let i = 0; i < NAT; i++) {
+    const a = atoms[i], v = vis(a.rel), r = lerp(R_BALL[a.el], R_VDW[a.el], anim.space) * v, o = i * 16;
+    atomVis[i] = v; atomRad[i] = r;
+    am[o] = r; am[o + 1] = 0; am[o + 2] = 0; am[o + 3] = 0; am[o + 4] = 0; am[o + 5] = r; am[o + 6] = 0; am[o + 7] = 0; am[o + 8] = 0; am[o + 9] = 0; am[o + 10] = r; am[o + 11] = 0;
+    am[o + 12] = a.p[0]; am[o + 13] = a.p[1]; am[o + 14] = a.p[2]; am[o + 15] = 1;
+  }
+  atomMesh.instanceMatrix.needsUpdate = true;
+  const bm = bondMesh.instanceMatrix.array, stick = 1 - sstep(0.1, 0.6, anim.space);
+  for (let i = 0; i < half.length; i++) {
+    const h = half[i], r = R_BOND * h.k * Math.min(atomVis[h.atom], atomVis[h.other]) * stick, o = i * 16;
+    bm[o] = h.ux[0] * r; bm[o + 1] = h.ux[1] * r; bm[o + 2] = h.ux[2] * r; bm[o + 3] = 0;
+    bm[o + 4] = h.uy[0] * h.L; bm[o + 5] = h.uy[1] * h.L; bm[o + 6] = h.uy[2] * h.L; bm[o + 7] = 0;
+    bm[o + 8] = h.uz[0] * r; bm[o + 9] = h.uz[1] * r; bm[o + 10] = h.uz[2] * r; bm[o + 11] = 0;
+    bm[o + 12] = h.c[0]; bm[o + 13] = h.c[1]; bm[o + 14] = h.c[2]; bm[o + 15] = 1;
+  }
+  bondMesh.instanceMatrix.needsUpdate = true;
+  const hm = hbMesh.instanceMatrix.array;
+  hbonds.forEach((hb, n) => { const A = atoms[hb.h].p, B = atoms[hb.acc].p, r = 0.011 * Math.min(atomVis[hb.h], atomVis[hb.acc]) * stick;
+    for (let d = 0; d < HBD; d++) { const t = 0.3 + 0.2 * d, o = (n * HBD + d) * 16;
+      hm[o] = r; hm[o + 1] = 0; hm[o + 2] = 0; hm[o + 3] = 0; hm[o + 4] = 0; hm[o + 5] = r; hm[o + 6] = 0; hm[o + 7] = 0; hm[o + 8] = 0; hm[o + 9] = 0; hm[o + 10] = r; hm[o + 11] = 0;
+      hm[o + 12] = lerp(A[0], B[0], t); hm[o + 13] = lerp(A[1], B[1], t); hm[o + 14] = lerp(A[2], B[2], t); hm[o + 15] = 1; } });
+  hbMesh.instanceMatrix.needsUpdate = true;
+}
+function centroid(rel, s, test) { const r = residues[rel + ':' + s]; let c = [0, 0, 0], n = 0; for (const k in r.map) { const a = atoms[r.map[k]]; if (a.el !== 4 && test(a)) { c = add(c, a.p); n++; } } return mul(c, 1 / n); }
+const SUGAR_RING = { "C1'": 1, "C2'": 1, "C3'": 1, "C4'": 1, "O4'": 1 };
+
+/* ------------------------------------------------------------------ content */
+const LEVELS = [
+  { id: 'chromosome', nav: 'Chromosome', size: '5 µm', nominal: 5000, fit: 5500, title: 'The chromosome',
+    body: 'This is a chromosome at its most compact, just before a cell divides. It has already been copied, so it is made of two identical sister chromatids joined at the centromere. Each chromatid holds one unbroken DNA molecule that would stretch for centimetres if pulled straight.',
+    facts: [['Length', '2–10 µm (this model: 4.7 µm)'], ['Chromatid width', 'about 0.7 µm'], ['DNA inside', 'up to 8.5 cm, about 250 million base pairs']],
+    parts: [
+      { id: 'chromatids', name: 'Sister chromatids', sw: '--hl', text: 'Two identical copies of the same DNA molecule, made when the cell copied its DNA. When the cell divides they are pulled apart, one into each daughter cell.' },
+      { id: 'centromere', name: 'Centromere', sw: '--hl', text: 'The pinched waist where the two chromatids are held together. A protein structure called the kinetochore assembles here, and the fibres that pull the chromatids apart attach to it.' },
+      { id: 'telomeres', name: 'Telomeres', sw: '--hl', text: 'Protective caps at the chromosome ends. In humans they are the sequence TTAGGG repeated thousands of times, and they shorten a little each time a cell divides.' },
+      { id: 'arms', name: 'Short and long arms', sw: '--hl', text: 'The centromere divides each chromatid into a short arm, called p, and a long arm, called q. Gene addresses use them: 7q31 is a band on the long arm of chromosome 7.' }] },
+  { id: 'loops', nav: 'Chromatin loops', size: '300 nm', nominal: 300, fit: 680, title: 'Loops on a scaffold',
+    body: 'Inside each chromatid the chromatin fibre is gathered into loops around a central protein scaffold. Ring-shaped condensin proteins make the loops by reeling the fibre through themselves. Thousands of loops, packed side by side, give the chromatid its sausage shape. Part of the surface is cut away here so you can see in.',
+    facts: [['Loop reach', 'about 0.3 µm from the axis'], ['DNA per loop', 'about 80,000 base pairs on average'], ['Loop makers', 'condensin I and condensin II']],
+    parts: [
+      { id: 'loop', name: 'Chromatin loop', sw: '--hl', text: 'One loop of chromatin fibre, highlighted. Both of its ends are held at the scaffold. The rest of this journey follows the tip of this loop.' },
+      { id: 'scaffold', name: 'Protein scaffold', sw: '--c-scaffold', text: 'The axis of the chromatid, rich in condensins and the enzyme topoisomerase II. It anchors the base of every loop. The loops are faded so you can see it.' }] },
+  { id: 'fibre', nav: 'Chromatin fibre', size: '30 nm', nominal: 30, fit: 112, title: 'The chromatin fibre',
+    body: 'Each loop is a chain of nucleosomes: DNA wound around protein spools, joined by short stretches of linker DNA. Here the chain folds into a zigzag about 30 nm wide. In living cells the folding is looser and less regular than this tidy model.',
+    facts: [['Fibre width', 'about 30 nm'], ['DNA per nucleosome', 'about 200 base pairs, linker included'], ['Packing so far', 'DNA shortened roughly 40-fold']],
+    parts: [
+      { id: 'nucleosomes', name: 'Nucleosomes', sw: '--h-3', text: 'The repeating bead of chromatin: a core of eight histone proteins with DNA wrapped around it. A human cell has about 30 million of them.' },
+      { id: 'linker', name: 'Linker DNA', sw: '--hl', text: 'The bare DNA running from one nucleosome to the next, usually 20 to 60 base pairs long. In this zigzag it crosses the middle of the fibre.' }] },
+  { id: 'nucleosome', nav: 'Nucleosome', size: '11 nm', nominal: 11, fit: 32, title: 'The nucleosome',
+    body: 'The basic packing unit. About 147 base pairs of DNA wrap 1.65 times around a core of eight histone proteins. Histones carry positive charges that grip the negatively charged DNA backbone.',
+    facts: [['Size', '11 nm across, 5.5 nm tall'], ['DNA wrapped', '147 base pairs in 1.65 left-handed turns'], ['Shortening', 'about 7-fold']],
+    parts: [
+      { id: 'octamer', name: 'Histone octamer', sw: '--h-2A', text: 'Eight proteins, two each of H2A, H2B, H3 and H4, drawn here as eight lobes. Their flexible tails stick out between the DNA turns (not drawn), and chemical tags on those tails help switch genes on and off.',
+        legend: [['--h-2A', 'H2A'], ['--h-2B', 'H2B'], ['--h-3', 'H3'], ['--h-4', 'H4']] },
+      { id: 'wrap', name: 'Wrapped DNA', sw: '--c-dna', text: 'The 147 base pairs in contact with the histones. DNA is a stiff molecule, and bending it this tightly takes many contacts between the histones and the backbone.' },
+      { id: 'linker3', name: 'Linker DNA', sw: '--hl', text: 'DNA between two nucleosomes. It is the easiest part of chromatin for other proteins to reach. The rest of the journey zooms into this stretch.' }] },
+  { id: 'helix', nav: 'Double helix', size: '2 nm', nominal: 2, fit: 9.6, title: 'The double helix',
+    body: 'Two strands wind around each other in a right-handed spiral. The sugar–phosphate backbones run along the outside in opposite directions, and the bases meet in the middle like the rungs of a twisted ladder.',
+    facts: [['Width', '2 nm'], ['One full turn', 'about 10.5 base pairs, 3.6 nm'], ['Rise per base pair', '0.34 nm']],
+    parts: [
+      { id: 'backbone', name: 'Sugar–phosphate backbones', sw: '--accent', text: 'Two chains of alternating sugar and phosphate. They run antiparallel: one reads 5′ to 3′ going up, the other 5′ to 3′ going down. The two colours mark the two strands.' },
+      { id: 'pairs', name: 'Base pairs', sw: '--b-A', text: 'Flat pairs of bases stacked 0.34 nm apart. A always pairs with T, and G with C, so the sequence on one strand fixes the sequence on the other.',
+        legend: [['--b-A', 'Adenine (A)'], ['--b-T', 'Thymine (T)'], ['--b-G', 'Guanine (G)'], ['--b-C', 'Cytosine (C)']] },
+      { id: 'major', name: 'Major groove', sw: '--hl', text: 'The wider of the two grooves, about 2.2 nm across. The edges of the bases are most exposed here, so most proteins that read the DNA sequence bind in this groove.' },
+      { id: 'minor', name: 'Minor groove', sw: '--hl', text: 'The narrower groove, about 1.2 nm across. It shows less of each base, but some proteins and many drugs bind here.' }] },
+  { id: 'nucleotides', nav: 'Nucleotides', size: '0.7 nm', nominal: 0.7, fit: 3.5, title: 'Nucleotides',
+    body: 'Every sphere is now a single atom. Each strand is a chain of nucleotides, and each nucleotide has three parts: a phosphate group, a deoxyribose sugar and a base. Point at an atom (or tap it) to see what it is, or pick a part below.',
+    facts: [['Elements', 'carbon, hydrogen, nitrogen, oxygen, phosphorus'], ['Covalent bond length', '0.10–0.16 nm'], ['Strand direction', '5′ → 3′, opposite on the two strands']],
+    parts: [
+      { id: 'phosphate', name: 'Phosphate group', sw: '--p-phos', formula: 'PO₄⁻  ·  1 phosphorus, 4 oxygens', text: 'A phosphorus atom bonded to four oxygens. It links carbon 3′ of one sugar to carbon 5′ of the next, which gives each strand a direction. Its negative charge is why DNA is an acid.' },
+      { id: 'sugar', name: 'Deoxyribose sugar', sw: '--p-sugar', formula: 'C₅H₁₀O₄  ·  ring of 4 carbons and 1 oxygen', text: 'A five-carbon sugar. The carbons are numbered 1′ to 5′: the base hangs from 1′ and the phosphates attach at 3′ and 5′. “Deoxy” because carbon 2′ lacks the –OH group that the ribose in RNA has.' },
+      { id: 'base', name: 'Base', sw: '--b-A', formula: 'rings of carbon and nitrogen', text: 'A flat ring structure attached to carbon 1′ of the sugar. There are four kinds, A, T, G and C, and their order along the strand is the genetic information.' }] },
+  { id: 'atoms', nav: 'Atoms', size: '0.1 nm', nominal: 0.13, fit: 2.7, title: 'A base pair, atom by atom',
+    body: 'One rung of the ladder, seen along the axis of the helix with its neighbours hidden. The two bases lie flat and are held together by hydrogen bonds, drawn as dotted lines. Each base fits only its partner, which is how either strand can be used to rebuild the other.',
+    facts: [['A–T pair', '2 hydrogen bonds'], ['G–C pair', '3 hydrogen bonds'], ['Hydrogen-bond length', 'about 0.29 nm between N and O or N']],
+    parts: [
+      { id: 'adenine', name: 'Adenine', sw: '--b-A', formula: 'C₅H₅N₅  ·  purine, two fused rings', text: 'One of the two larger bases. Its NH₂ group and a ring nitrogen form two hydrogen bonds with thymine.' },
+      { id: 'thymine', name: 'Thymine', sw: '--b-T', formula: 'C₅H₆N₂O₂  ·  pyrimidine, one ring', text: 'A single-ring base found in DNA but not RNA, which uses uracil instead. The difference is the methyl group (CH₃) on the ring.' },
+      { id: 'guanine', name: 'Guanine', sw: '--b-G', formula: 'C₅H₅N₅O  ·  purine, two fused rings', text: 'The other two-ring base. It forms three hydrogen bonds with cytosine, so DNA rich in G–C pairs takes more heat to pull apart. Shown here in the next pair up the helix.' },
+      { id: 'cytosine', name: 'Cytosine', sw: '--b-C', formula: 'C₄H₅N₃O  ·  pyrimidine, one ring', text: 'The single-ring partner of guanine. Cells sometimes attach a methyl group to it, a chemical mark that helps keep genes switched off.' },
+      { id: 'hbond', name: 'Hydrogen bonds', sw: '--accent', formula: 'N–H ··· O  and  N–H ··· N', text: 'A hydrogen attached to nitrogen carries a slight positive charge and is attracted to an oxygen or nitrogen on the partner base. Each bond is about twenty times weaker than a covalent bond, so the strands can be unzipped for copying and reading.' }] }
+];
+const NL = LEVELS.length;
+const PART_LEVEL = {}; LEVELS.forEach((lv, i) => lv.parts.forEach((p) => { PART_LEVEL[p.id] = i; }));
+
+/* ------------------------------------------------------------------ camera poses */
+const n0 = nucAt(0), V = (a) => new V3(a[0], a[1], a[2]), fibW = dirW(loopAt(0).t);
+const upChr = V(dirW([0, 1, 0])), upW = new V3(0, 1, 0);
+const rotX = (d) => new T.Quaternion().setFromAxisAngle(new V3(1, 0, 0), d * DEG), rotY = (d) => new T.Quaternion().setFromAxisAngle(new V3(0, 1, 0), d * DEG);
+const POSE = [
+  { c: V(toW([0, (CH.p - CH.q) / 2, 0])), q: qChr.clone(), up: upChr, pitch: 0 },
+  { c: V(toW(comb(S0, eR, 170, eT, 0, eZ, 0))), q: qChr.clone(), up: upChr, pitch: 0 },
+  { c: V(toW(loopAt(0).p)), q: qChr.clone(), up: upChr, pitch: 0 },
+  { c: new V3(0, 0, 0), q: rotY(Math.atan2(fibW[0], fibW[2]) / DEG).multiply(rotX(-12)), up: upW, pitch: -12 },
+  { c: new V3(0, 0, 0), q: rotY(180).multiply(rotX(-5)), up: upW, pitch: -5 },
+  { c: new V3(0, 0, 0), q: rotY(180).multiply(rotX(-5)), up: upW, pitch: -5 },
+  { c: new V3(0, 0, 0), q: rotY(180).multiply(rotX(-82)), up: upW, pitch: -82 }
+];
+const focusNt = residues['0:0'];
+const FOCUS = {
+  centromere: { c: V(toW([0, 0, 0])), fit: 2300 }, telomeres: { c: V(toW([0, -CH.q + 500, 0])), fit: 2400 },
+  phosphate: { c: V(atoms[focusNt.map.P].p), fit: 1.9 },
+  sugar: { c: V(centroid(0, 0, (a) => SUGAR_RING[a.name])), fit: 1.9 },
+  base: { c: V(centroid(0, 0, (a) => a.part === 2)), fit: 2.0 },
+  adenine: { c: V(centroid(0, 0, (a) => a.part === 2)), fit: 1.7, iso: 0 }, thymine: { c: V(centroid(0, 1, (a) => a.part === 2)), fit: 1.7, iso: 0 },
+  guanine: { c: V(centroid(1, 0, (a) => a.part === 2)), fit: 1.7, iso: 1 }, cytosine: { c: V(centroid(1, 1, (a) => a.part === 2)), fit: 1.7, iso: 1 },
+  hbond: { c: V(mul(add(centroid(0, 0, (a) => a.part === 2), centroid(0, 1, (a) => a.part === 2)), 0.5)), fit: 1.6, iso: 0 }
+};
+
+/* ------------------------------------------------------------------ labels */
+const LBL = [];
+function label(lv, p, text, opt) {
+  const el = document.createElement('div'); el.className = 'lbl'; el.dataset.side = (opt && opt.side) || 'r';
+  el.innerHTML = '<div class="in"><i></i><u></u><span></span></div>'; $('span', el).textContent = text; el.style.opacity = 0; if (opt && opt.lead) el.style.setProperty('--lead', opt.lead + 'px');
+  labelLayer.appendChild(el);
+  LBL.push(Object.assign({ lv: lv, pos: V(p), el: el, shown: 0 }, opt || {}));
+}
+const chrW = (x, y, z) => toW([x, y, z]);
+label(0, chrW(0, 0, 200), 'Centromere', { side: 'l' });
+label(0, chrW(-axisX(1150) - 200, 1150, 260), 'Sister chromatids', { side: 'l' });
+label(0, chrW(axisX(-2900) + 60, -2940, 200), 'Telomere');
+label(0, chrW(axisX(950) + 330, 950, 0), 'Short arm (p)');
+label(0, chrW(axisX(-2000) + 340, -2000, 0), 'Long arm (q)');
+{ const pe = petal(1.15, FL.L, FL.W, FL.foot, 0, 0); label(1, toW(comb(S0, eR, pe[0], eT, pe[1], eZ, 14)), 'Chromatin loop'); }
+label(1, toW(comb(S0, eR, 0, eT, -110, eZ, 24)), 'Protein scaffold', { side: 'l' });
+label(1, toW(comb(S0, eR, 250, eT, 330, eZ, 60)), 'Neighbouring loops');
+label(2, toW(add(nucAt(4).C, mul(nucAt(4).rh, 5))), 'Nucleosome');
+{ let a = 0, b = 0; for (let i = 0; i < NBP; i++) { if (BT[i] === 5) a = i; if (BT[i] === 6 && !b) b = i; } label(2, bpW((a + b) >> 1), 'Linker DNA', { side: 'l' }); }
+label(3, toW(add(n0.C, mul(n0.a, -2.2))), 'Histone octamer');
+label(3, toW(wrapPt(nucAt(-1), Math.PI * 0.6)), 'DNA, 1.65 turns');
+label(3, [0, 0, 0], 'Linker DNA', { side: 'l' });
+label(4, strandPt(fr(I0 + 8), 0), 'Sugar–phosphate backbone');
+label(4, comb(fr(I0 - 5).p, fr(I0 - 5).y, -0.25, fr(I0 - 5).x, -0.3, fr(I0 - 5).z, 0), 'Base pair', { side: 'l' });
+label(4, comb(fr(I0 + 5).p, fr(I0 + 5).x, 0.95, fr(I0 + 5).y, 0, fr(I0 + 5).z, 0), 'Major groove');
+label(4, comb(fr(I0).p, fr(I0).x, -0.85, fr(I0).y, 0, fr(I0).z, 0), 'Minor groove', { side: 'l' });
+label(5, atoms[focusNt.map.P].p, 'Phosphate group', { side: 'l' });
+label(5, FOCUS.sugar.c.toArray(), 'Deoxyribose sugar', { side: 'd', lead: 46 });
+label(5, FOCUS.base.c.toArray(), 'Base (adenine)', { side: 'u', lead: 40 });
+label(6, FOCUS.adenine.c.toArray(), 'Adenine', { side: 'u', lead: 96, when: () => anim.isoW < 0.5 });
+label(6, FOCUS.thymine.c.toArray(), 'Thymine', { side: 'u', lead: 96, when: () => anim.isoW < 0.5 });
+label(6, FOCUS.guanine.c.toArray(), 'Guanine', { side: 'u', lead: 96, when: () => anim.isoW >= 0.5 });
+label(6, FOCUS.cytosine.c.toArray(), 'Cytosine', { side: 'u', lead: 96, when: () => anim.isoW >= 0.5 });
+label(6, FOCUS.hbond.c.toArray(), 'Hydrogen bonds', { side: 'd', lead: 70, when: () => anim.isoW < 0.5 });
+// element letters on the atoms of the isolated pair
+const letterPool = [];
+function letterEl(n) { while (letterPool.length <= n) { const e = document.createElement('div'); e.className = 'al'; e.innerHTML = '<b></b>'; e.hidden = true; labelLayer.appendChild(e); letterPool.push(e); } return letterPool[n]; }
+const ring = $('#ring'), tip = $('#tip');
+
+/* ------------------------------------------------------------------ state, palette, styling */
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = { level: -1, part: null, colour: 'element', repr: 'ball', labels: true, spin: !reduceMotion };
+const view = { W: 1, H: 1, zt: 0, zc: 0, yaw: 0, pitch: 0, sway: 0, fw: 0, fwT: 0, focus: null, focusLv: 0, offX: 0, offY: 0, free: { l: 0, r: 1, t: 0, b: 1 }, nmPerPx: 1, hold: 0 };
+const PAL = {}; const cTmp = new T.Color();
+const TOKENS = { bg: '--bg', dim: '--c-dim', chr: '--c-chr', loop: '--c-loop', loopF: '--c-loop-f', scaffold: '--c-scaffold', dna: '--c-dna', s1: '--c-strand1', s2: '--c-strand2', hl: '--hl', accent: '--accent', ink: '--ink',
+  A: '--b-A', T: '--b-T', G: '--b-G', C: '--b-C', h0: '--h-2A', h1: '--h-2B', h2: '--h-3', h3: '--h-4', e0: '--e-C', e1: '--e-N', e2: '--e-O', e3: '--e-P', e4: '--e-H', phos: '--p-phos', sugar: '--p-sugar' };
+let isDark = false;
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k in TOKENS) PAL[k] = new T.Color(cs.getPropertyValue(TOKENS[k]).trim() || '#888888');
+  isDark = PAL.bg.r + PAL.bg.g + PAL.bg.b < 1.2;
+  scene.background = PAL.bg; scene.fog.color.copy(PAL.bg);
+  hemi.groundColor.set(isDark ? 0x1c2146 : 0x8f98b8); hemi.intensity = isDark ? 0.78 : 0.9; key.intensity = isDark ? 0.5 : 0.62;
+}
+const mixTo = (out, a, b, t) => { out[0] = lerp(a.r, b.r, t); out[1] = lerp(a.g, b.g, t); out[2] = lerp(a.b, b.b, t); };
+function atomColour(a, out) {
+  const sel = state.part, lv = state.level; let c;
+  if (state.colour === 'element') c = PAL['e' + a.el];
+  else { c = a.part === 0 ? PAL.phos : a.part === 1 ? PAL.sugar : PAL[a.base]; if (a.el === 4) { mixTo(out, c, PAL.e4, 0.55); c = cTmp.setRGB(out[0], out[1], out[2]); } }
+  let on = true;
+  if (sel && lv >= 5) {
+    if (sel === 'phosphate') on = a.part === 0; else if (sel === 'sugar') on = a.part === 1; else if (sel === 'base') on = a.part === 2;
+    else if (sel === 'hbond') on = a.hb; else on = a.part === 2 && BASENAME[a.base].toLowerCase() === sel;
+  }
+  mixTo(out, c, PAL.dim, on ? 0 : 0.74);
+}
+function restyle() {
+  const sel = state.part, o = [0, 0, 0], col = new T.Color();
+  // chromosome
+  chromatids.forEach((m) => paint(m.geometry, (y, out) => {
+    const dimmed = cTmp.copy(PAL.chr).lerp(PAL.dim, 0.7);
+    if (sel === 'chromatids') { const c = m.userData.side > 0 ? PAL.hl : PAL.accent; out[0] = c.r; out[1] = c.g; out[2] = c.b; }
+    else if (sel === 'centromere') mixTo(out, dimmed, PAL.hl, Math.exp(-(y / 230) * (y / 230)));
+    else if (sel === 'telomeres') mixTo(out, dimmed, PAL.hl, 1 - sstep(110, 260, Math.min(CH.p - y, y + CH.q)));
+    else if (sel === 'arms') mixTo(out, PAL.accent, PAL.hl, sstep(-90, 90, y));
+    else { out[0] = PAL.chr.r; out[1] = PAL.chr.g; out[2] = PAL.chr.b; }
+  }));
+  // loops and scaffold
+  loopGhost = sel === 'scaffold';
+  loopMeshes.forEach((im) => { im.userData.seeds.forEach((s, i) => { col.copy(PAL.loop).multiplyScalar(0.84 + 0.3 * s); if (sel === 'loop') col.lerp(PAL.dim, 0.55); im.setColorAt(i, col); }); im.instanceColor.needsUpdate = true; });
+  focusRest.material.color.copy(sel === 'loop' ? PAL.hl : PAL.loopF); focusTip.material.color.copy(focusRest.material.color);
+  scaffold.material.color.copy(PAL.scaffold);
+  // DNA tube, cartoon, histones
+  const dnaDim = cTmp.copy(PAL.dna).lerp(PAL.dim, 0.82).clone();
+  const region = (i) => { // 1 = shown normally, 0 = dimmed, 2 = highlighted
+    const wrap = BT[i] !== LINK;
+    if (sel === 'linker' || sel === 'linker3') return wrap ? 0 : 2;
+    if (sel === 'wrap') return wrap ? 1 : 0;
+    if (sel === 'nucleosomes') return wrap ? 1 : 0;
+    if (sel === 'octamer') return 0;
+    return 1;
+  };
+  const tubePaint = (i, out) => { const r = region(i), c = r === 2 ? PAL.hl : r === 0 ? dnaDim : PAL.dna; out[0] = c.r; out[1] = c.g; out[2] = c.b; };
+  paint(dnaFar.geometry, tubePaint); paint(dnaNear.geometry, tubePaint);
+  const histDim = sel === 'linker' || sel === 'linker3' || sel === 'wrap';
+  [histFar, histNear].forEach((im) => { im.userData.types.forEach((t, i) => { col.copy(PAL['h' + t]); if (histDim) col.lerp(PAL.dim, 0.85); im.setColorAt(i, col); }); im.instanceColor.needsUpdate = true; });
+  for (const tier in cart) {
+    paint(cart[tier].tube.geometry, (tag, out) => {
+      const i = tag >> 1, s = tag & 1, r = region(i); let c = s ? PAL.s2 : PAL.s1;
+      if (sel === 'backbone') c = s ? PAL.hl : PAL.accent;
+      if (r === 2) c = PAL.hl;
+      mixTo(out, c, PAL.dim, (r === 0 || sel === 'pairs') ? 0.82 : (sel === 'major' || sel === 'minor') ? 0.35 : 0);
+    });
+    const sl = cart[tier].slabs;
+    sl.userData.ids.forEach((id, n) => { const i = id >> 1, s = id & 1, b = s ? COMP[baseAt(i)] : baseAt(i), r = region(i);
+      col.copy(PAL[b]); if (r === 0 || sel === 'backbone') col.lerp(PAL.dim, 0.84); else if (sel === 'major' || sel === 'minor') col.lerp(PAL.dim, 0.35); sl.setColorAt(n, col); });
+    sl.instanceColor.needsUpdate = true;
+  }
+  grooveMajor.material.color.copy(PAL.hl); grooveMinor.material.color.copy(PAL.hl);
+  grooveMajor.visible = sel === 'major'; grooveMinor.visible = sel === 'minor';
+  // atoms, bonds, hydrogen bonds
+  for (let i = 0; i < NAT; i++) { atomColour(atoms[i], o); atomMesh.setColorAt(i, col.setRGB(o[0], o[1], o[2])); }
+  atomMesh.instanceColor.needsUpdate = true;
+  for (let i = 0; i < half.length; i++) { atomColour(atoms[half[i].atom], o); col.setRGB(o[0], o[1], o[2]); if (atoms[half[i].atom].el === 4) col.lerp(PAL.e0, 0.25); bondMesh.setColorAt(i, col); }
+  bondMesh.instanceColor.needsUpdate = true;
+  const hbDim = sel && state.level >= 5 && sel !== 'hbond';
+  for (let i = 0; i < hbonds.length * HBD; i++) hbMesh.setColorAt(i, col.copy(sel === 'hbond' ? PAL.hl : PAL.accent).lerp(PAL.dim, hbDim ? 0.7 : 0));
+  hbMesh.instanceColor.needsUpdate = true;
+  wake();
+}
+
+/* ------------------------------------------------------------------ card */
+const stops = [];
+{ const top = (nm) => (4 - Math.log10(nm)) / 5 * 100;
+  [[10000, '10 µm'], [1000, '1 µm'], [100, '100 nm'], [10, '10 nm'], [1, '1 nm'], [0.1, '0.1 nm']].forEach((d) => { const t = document.createElement('span'); t.className = 'tick'; t.style.top = top(d[0]) + '%'; t.innerHTML = '<em></em>'; t.firstChild.textContent = d[1]; rule.appendChild(t); });
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'stop'; b.style.top = top(lv.nominal) + '%'; lv.top = top(lv.nominal);
+    b.innerHTML = '<i></i><span><b></b><small></small></span>'; $('b', b).textContent = lv.nav; $('small', b).textContent = lv.size; b.setAttribute('aria-label', lv.nav + ', about ' + lv.size);
+    b.addEventListener('click', () => goLevel(i)); rule.appendChild(b); stops.push(b);
+  }); }
+function swatch(token) { const s = document.createElement('span'); s.className = 'sw'; s.style.background = 'var(' + token + ')'; return s; }
+function legendList(ul, items) { ul.textContent = ''; items.forEach((it) => { const li = document.createElement('li'); li.appendChild(swatch(it[0])); li.appendChild(document.createTextNode(it[1])); ul.appendChild(li); }); }
+function renderLegend() {
+  legendList($('#c-legend'), state.colour === 'element'
+    ? [['--e-C', 'Carbon'], ['--e-N', 'Nitrogen'], ['--e-O', 'Oxygen'], ['--e-P', 'Phosphorus'], ['--e-H', 'Hydrogen']]
+    : [['--p-phos', 'Phosphate'], ['--p-sugar', 'Sugar'], ['--b-A', 'A'], ['--b-T', 'T'], ['--b-G', 'G'], ['--b-C', 'C']]);
+}
+function renderCard() {
+  const lv = LEVELS[state.level];
+  $('#c-step').textContent = 'Scale ' + (state.level + 1) + ' of ' + NL; $('#c-scale').textContent = '≈ ' + lv.size;
+  $('#c-title').textContent = lv.title; $('#c-body').textContent = lv.body;
+  const dl = $('#c-facts'); dl.textContent = '';
+  lv.facts.forEach((f) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = f[0]; dd.textContent = f[1]; dl.appendChild(dt); dl.appendChild(dd); });
+  $('#c-tools').hidden = state.level < 5; renderLegend();
+  const box = $('#c-parts'); box.textContent = '';
+  lv.parts.forEach((p) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'part'; b.dataset.part = p.id; b.setAttribute('aria-pressed', state.part === p.id ? 'true' : 'false');
+    b.appendChild(swatch(p.sw)); b.appendChild(document.createTextNode(p.name)); b.addEventListener('click', () => setPart(state.part === p.id ? null : p.id)); box.appendChild(b); });
+  renderDetail();
+  stops.forEach((s, i) => s.setAttribute('aria-current', i === state.level ? 'true' : 'false'));
+  $('#z-out').disabled = state.level === 0; $('#z-in').disabled = state.level === NL - 1;
+  card.scrollTop = 0;
+}
+function renderDetail() {
+  const d = $('#c-detail'), lv = LEVELS[state.level], p = lv.parts.find((x) => x.id === state.part);
+  document.querySelectorAll('.part').forEach((b) => b.setAttribute('aria-pressed', b.dataset.part === state.part ? 'true' : 'false'));
+  d.textContent = ''; d.hidden = !p; if (!p) return;
+  const h = document.createElement('h3'); h.textContent = p.name; d.appendChild(h);
+  if (p.formula) { const f = document.createElement('div'); f.className = 'formula'; f.textContent = p.formula; d.appendChild(f); }
+  const t = document.createElement('p'); t.textContent = p.text; d.appendChild(t);
+  if (p.legend) { const ul = document.createElement('ul'); ul.className = 'legend'; legendList(ul, p.legend); d.appendChild(ul); }
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'link'; c.textContent = 'Show everything again'; c.addEventListener('click', () => setPart(null)); d.appendChild(c);
+}
+function setPart(id) {
+  state.part = id;
+  if (id) { const L = PART_LEVEL[id]; if (L !== state.level || Math.abs(view.zt - L) > 0.05) goLevel(L); if (FOCUS[id]) { view.focus = FOCUS[id]; view.focusLv = L; view.fwT = 1; } else view.fwT = 0; }
+  else view.fwT = 0;
+  renderDetail(); restyle(); measure();
+}
+function setOpen(v) { card.classList.toggle('open', v); $('#c-more').textContent = v ? 'Less detail' : 'More detail'; $('#c-more').setAttribute('aria-expanded', v ? 'true' : 'false'); measure(); }
+$('#c-more').addEventListener('click', () => setOpen(!card.classList.contains('open')));
+function toggle(btn, keyName, after) { btn.addEventListener('click', () => { state[keyName] = !state[keyName]; btn.setAttribute('aria-pressed', state[keyName] ? 'true' : 'false'); if (after) after(); wake(); }); btn.setAttribute('aria-pressed', state[keyName] ? 'true' : 'false'); }
+toggle($('#t-labels'), 'labels'); toggle($('#t-spin'), 'spin');
+function seg(a, b, keyName, va, vb, after) { const set = (v) => { state[keyName] = v; a.setAttribute('aria-pressed', v === va ? 'true' : 'false'); b.setAttribute('aria-pressed', v === vb ? 'true' : 'false'); after(); }; a.addEventListener('click', () => set(va)); b.addEventListener('click', () => set(vb)); }
+seg($('#r-ball'), $('#r-space'), 'repr', 'ball', 'space', wake);
+seg($('#k-el'), $('#k-part'), 'colour', 'element', 'part', () => { renderLegend(); restyle(); });
+
+/* ------------------------------------------------------------------ scrolling = zooming */
+$('#track').style.height = (NL - 1) * 75 + '%';
+const segLen = () => (scroller.scrollHeight - scroller.clientHeight) / (NL - 1);
+function goLevel(i, instant) { i = clamp(i, 0, NL - 1); scroller.scrollTo({ top: i * segLen(), behavior: (instant || reduceMotion) ? 'auto' : 'smooth' }); }
+function scrollZ() { const f = clamp(scroller.scrollTop / Math.max(1, segLen()), 0, NL - 1), i = Math.min(NL - 2, Math.floor(f)); return i + sstep(0.14, 0.86, f - i); }
+scroller.addEventListener('scroll', () => { wake(); if (scroller.scrollTop > 30) $('#hint').classList.add('gone'); }, { passive: true });
+scroller.addEventListener('keydown', (e) => {
+  if (e.target !== scroller) return;
+  const cur = Math.round(view.zt), k = e.key;
+  const to = (k === 'ArrowDown' || k === 'PageDown' || k === ' ') ? cur + 1 : (k === 'ArrowUp' || k === 'PageUp') ? cur - 1 : k === 'Home' ? 0 : k === 'End' ? NL - 1 : null;
+  if (to === null) return; e.preventDefault(); goLevel(to);
+});
+$('#z-in').addEventListener('click', () => goLevel(Math.round(view.zt) + 1));
+$('#z-out').addEventListener('click', () => goLevel(Math.round(view.zt) - 1));
+
+/* ------------------------------------------------------------------ pointer: drag to rotate, hover and click atoms */
+let drag = null, hoverAtom = -1, lastPointer = null;
+canvas.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } canvas.classList.add('drag'); });
+canvas.addEventListener('pointermove', (e) => {
+  lastPointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' };
+  if (drag && e.pointerId === drag.id) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    view.yaw -= dx * 0.008; if (e.pointerType !== 'touch') view.pitch -= dy * 0.006; view.hold = 2.5; wake();
+  } else pick();
+});
+function endDrag(e) { if (!drag) return; const d = drag; drag = null; canvas.classList.remove('drag'); if (e.type === 'pointerup' && d.moved < 6) { lastPointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; pick(); clickAtom(); } }
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', () => { lastPointer = null; if (hoverAtom >= 0) { hoverAtom = -1; wake(); } });
+const rayO = new V3(), rayD = new V3();
+function pick() {
+  let best = -1;
+  if (lastPointer && anim.aIn > 0.7 && !drag) {
+    const r = canvas.getBoundingClientRect();
+    rayD.set((lastPointer.x - r.left) / r.width * 2 - 1, -((lastPointer.y - r.top) / r.height * 2 - 1), 0.5).unproject(camera).sub(camera.position).normalize();
+    rayO.copy(camera.position); let bt = Infinity;
+    for (let i = 0; i < NAT; i++) {
+      if (atomVis[i] < 0.5) continue;
+      const p = atoms[i].p, rr = Math.max(atomRad[i], 0.03), ox = p[0] - rayO.x, oy = p[1] - rayO.y, oz = p[2] - rayO.z;
+      const tca = ox * rayD.x + oy * rayD.y + oz * rayD.z; if (tca < 0) continue;
+      const d2 = ox * ox + oy * oy + oz * oz - tca * tca; if (d2 > rr * rr) continue;
+      const t = tca - Math.sqrt(rr * rr - d2); if (t < bt) { bt = t; best = i; }
+    }
+  }
+  if (best !== hoverAtom) { hoverAtom = best; view.hold = 2.5; wake(); }
+}
+function clickAtom() {
+  if (hoverAtom < 0) return; const a = atoms[hoverAtom];
+  if (state.level === 5) setPart(['phosphate', 'sugar', 'base'][a.part]);
+  else if (state.level === 6 && a.part === 2) setPart(BASENAME[a.base].toLowerCase());
+}
+
+/* ------------------------------------------------------------------ layout */
+function measure() {
+  const s = stage.getBoundingClientRect(), c = card.getBoundingClientRect(), g = gauge.getBoundingClientRect(), h = topbar.getBoundingClientRect();
+  const sheet = c.width > s.width * 0.7;
+  view.free = sheet ? { l: g.right - s.left + 2, r: s.width - 6, t: h.bottom - s.top + 4, b: c.top - s.top - 30 }
+                    : { l: g.right - s.left + 6, r: c.left - s.left - 10, t: h.bottom - s.top + 4, b: s.height - 46 };
+  wake();
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  view.W = w; view.H = h; renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(w, h, false);
+  camera.aspect = w / h; measure();
+}
+if (window.ResizeObserver) { new ResizeObserver(resize).observe(stage); new ResizeObserver(measure).observe(card); }
+window.addEventListener('resize', resize);
+
+/* ------------------------------------------------------------------ frame loop */
+let dirty = 3, last = performance.now();
+function wake() { dirty = Math.max(dirty, 3); }
+const qA = new T.Quaternion(), qB = new T.Quaternion(), cA = new V3(), upA = new V3(), vT = new V3(), Xax = new V3(1, 0, 0), camDir = new V3();
+const TAN_HALF = Math.tan(15 * DEG);
+function pose(z, dt) {
+  const i = clamp(Math.floor(z), 0, NL - 2), u = clamp(z - i, 0, 1), A = POSE[i], B = POSE[i + 1], e = u * u * (3 - 2 * u);
+  const fa = LEVELS[i].fit, fb = LEVELS[i + 1].fit, ratio = fb / fa;
+  let logFit = lerp(Math.log(fa), Math.log(fb), u);
+  const w = 1 - (Math.pow(ratio, u) - 1) / (ratio - 1);           // keeps the zoom target on a straight screen path
+  cA.copy(A.c).lerp(B.c, 1 - w);
+  qA.copy(A.q).slerp(B.q, e); upA.copy(A.up).lerp(B.up, e).normalize();
+  const basePitch = lerp(A.pitch, B.pitch, e) * DEG;
+  // part focus
+  view.fw += (view.fwT - view.fw) * (1 - Math.exp(-dt * 6)); if (Math.abs(view.fwT - view.fw) < 0.002) view.fw = view.fwT; else wake();
+  let yawExtra = 0;
+  if (view.focus && view.fw > 0) { const f = view.focus, k = view.fw * (1 - sstep(0.25, 0.6, Math.abs(z - view.focusLv)));
+    cA.lerp(f.c, k); logFit = lerp(logFit, Math.log(f.fit), k); }
+  const isoT = (view.fwT > 0 && view.focus && view.focus.iso === 1) ? 1 : 0;
+  anim.isoW += (isoT - anim.isoW) * (1 - Math.exp(-dt * 6)); if (Math.abs(isoT - anim.isoW) < 0.002) anim.isoW = isoT; else wake();
+  yawExtra = anim.isoW * TW * sstep(5.3, 5.8, z);
+  view.pitch = clamp(view.pitch, -88 * DEG - basePitch, 88 * DEG - basePitch);
+  qB.setFromAxisAngle(upA, view.yaw + yawExtra + 0.3 * Math.sin(view.sway * 0.45)); qA.premultiply(qB); qB.setFromAxisAngle(Xax, view.pitch); qA.multiply(qB);
+  const f = view.free, fitPx = Math.max(140, Math.min(f.r - f.l, f.b - f.t)) * 0.9, fit = Math.exp(logFit);
+  const d = fit * view.H / (2 * TAN_HALF * fitPx);
+  camera.quaternion.copy(qA); camDir.set(0, 0, 1).applyQuaternion(qA); camera.position.copy(cA).addScaledVector(camDir, d);
+  camera.near = d * 0.05; camera.far = d * 60; scene.fog.near = d * 0.98; scene.fog.far = d * (z < 0.6 ? 6 : 3.1);
+  const tx = (f.l + f.r) / 2 - view.W / 2, ty = (f.t + f.b) / 2 - view.H / 2, kk = 1 - Math.exp(-dt * 7);
+  view.offX += (tx - view.offX) * kk; view.offY += (ty - view.offY) * kk; if (Math.abs(tx - view.offX) + Math.abs(ty - view.offY) > 0.5) wake();
+  camera.setViewOffset(view.W, view.H, -view.offX, -view.offY, view.W, view.H);
+  camera.updateMatrixWorld(true);
+  view.nmPerPx = 2 * d * TAN_HALF / view.H; view.dist = d;
+}
+function fmtLen(nm) { if (nm >= 1000) return (nm / 1000) + ' µm'; if (nm >= 1) return nm + ' nm'; return nm + ' nm (' + (+(nm * 10).toPrecision(1)) + ' Å)'; }
+function updateOverlay(z) {
+  // scale bar
+  const raw = view.nmPerPx * 120, p10 = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p10, nice = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p10;
+  $('#sb-bar').style.width = (nice / view.nmPerPx).toFixed(1) + 'px'; $('#sb-text').textContent = fmtLen(+nice.toPrecision(1));
+  // gauge pointer
+  const i = clamp(Math.floor(z), 0, NL - 2); $('#here').style.top = lerp(LEVELS[i].top, LEVELS[i + 1].top, z - i) + '%';
+  // labels
+  const cx = (view.free.l + view.free.r) / 2;
+  for (const L of LBL) {
+    let a = state.labels ? 1 - sstep(0.22, 0.48, Math.abs(z - L.lv)) : 0; if (a > 0 && L.when && !L.when()) a = 0;
+    if (a > 0) { vT.copy(L.pos).project(camera); if (vT.z > 1 || vT.z < -1) a = 0; else { const x = (vT.x + 1) / 2 * view.W, y = (1 - vT.y) / 2 * view.H; L.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; if (!L.side) L.el.dataset.side = x < cx ? 'l' : 'r'; } }
+    if (a !== L.shown) { L.shown = a; L.el.style.opacity = a.toFixed(2); L.el.style.visibility = a > 0 ? 'visible' : 'hidden'; }
+  }
+  // element letters on the isolated pair
+  let n = 0;
+  if (state.labels && anim.iso > 0.7) {
+    const rel = anim.isoW < 0.5 ? 0 : 1, a = (anim.iso - 0.7) / 0.3;
+    for (let s = 0; s < 2; s++) { const r = residues[rel + ':' + s];
+      for (const k in r.map) { const at = atoms[r.map[k]]; vT.set(at.p[0], at.p[1], at.p[2]); const dist = vT.distanceTo(camera.position), px = atomRad[r.map[k]] / (2 * dist * TAN_HALF / view.H);
+        if (px < 7.5) continue; vT.project(camera); const e = letterEl(n++), b = e.firstChild;
+        e.hidden = false; e.style.opacity = a.toFixed(2); e.style.transform = 'translate(' + ((vT.x + 1) / 2 * view.W).toFixed(1) + 'px,' + ((1 - vT.y) / 2 * view.H).toFixed(1) + 'px)';
+        b.textContent = ELS[at.el]; b.style.fontSize = clamp(px * 1.05, 9, 15).toFixed(1) + 'px';
+        b.style.color = state.colour === 'element' ? ((at.el === 4 || (at.el === 3)) ? '#141a35' : '#ffffff') : '#ffffff'; b.style.textShadow = state.colour === 'element' ? 'none' : '0 0 3px rgba(0,0,0,.7)'; } }
+  }
+  for (let j = n; j < letterPool.length; j++) letterPool[j].hidden = true;
+  // hover ring and tooltip
+  if (hoverAtom >= 0 && atomVis[hoverAtom] > 0.5) {
+    const at = atoms[hoverAtom]; vT.set(at.p[0], at.p[1], at.p[2]); const dist = vT.distanceTo(camera.position), px = Math.max(5, atomRad[hoverAtom] / (2 * dist * TAN_HALF / view.H)); vT.project(camera);
+    const x = (vT.x + 1) / 2 * view.W, y = (1 - vT.y) / 2 * view.H;
+    ring.hidden = false; ring.style.width = ring.style.height = (px * 2 + 6).toFixed(1) + 'px'; ring.style.transform = 'translate(' + (x - px - 5).toFixed(1) + 'px,' + (y - px - 5).toFixed(1) + 'px)';
+    const nm = (NICE[at.name] || at.name).replace(/''/g, '″').replace(/'/g, '′');
+    const where = at.part === 0 ? 'Phosphate group' : at.part === 1 ? 'Deoxyribose sugar' : BASENAME[at.base] + ' (base)';
+    tip.hidden = false; tip.innerHTML = '<strong></strong><span></span>'; tip.firstChild.textContent = ELNAME[ELS[at.el]] + ' · atom ' + nm; tip.lastChild.textContent = where + (at.hb ? ' · takes part in a hydrogen bond' : '');
+    const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.transform = 'translate(' + clamp(x + px + 12, 6, view.W - tw - 6).toFixed(0) + 'px,' + clamp(y - th - px - 6, 6, view.H - th - 6).toFixed(0) + 'px)';
+  } else { ring.hidden = true; tip.hidden = true; }
+}
+function frameLoop(now) {
+  requestAnimationFrame(frameLoop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  view.zt = scrollZ();
+  if (view.zc !== view.zt) { view.zc += (view.zt - view.zc) * (1 - Math.exp(-dt * (reduceMotion ? 30 : 9))); if (Math.abs(view.zt - view.zc) < 0.0004) view.zc = view.zt; wake(); }
+  view.hold = Math.max(0, view.hold - dt);
+  const spinning = state.spin && !drag && view.hold <= 0 && hoverAtom < 0;
+  if (spinning) { view.sway += dt; wake(); }
+  const sp = state.repr === 'space' ? 1 : 0; if (anim.space !== sp) { anim.space += (sp - anim.space) * (1 - Math.exp(-dt * 8)); if (Math.abs(sp - anim.space) < 0.003) anim.space = sp; wake(); }
+  if (dirty <= 0) return; dirty--;
+  const z = view.zc, lvl = clamp(Math.round(view.zt), 0, NL - 1);
+  if (lvl !== state.level) { const had = state.part; state.level = lvl; if (had && PART_LEVEL[had] !== lvl) { state.part = null; view.fwT = 0; } renderCard(); restyle(); measure(); }
+  pose(z, dt);
+  for (const f of fades) { const o = clamp(f.fn(z), 0, 1), vis = o > 0.004; f.meshes.forEach((m) => { m.visible = vis; }); if (vis) { f.mat.opacity = o; f.mat.transparent = o < 0.995; f.mat.depthWrite = o > 0.35; } }
+  updateAtoms(z);
+  if (lastPointer && !lastPointer.touch) pick();
+  renderer.render(scene, camera);
+  updateOverlay(z);
+}
+
+/* ------------------------------------------------------------------ boot */
+readPalette();
+const themeWatch = () => { readPalette(); restyle(); };
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeWatch);
+new MutationObserver(themeWatch).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+resize();
+function fromHash(instant) { const i = LEVELS.findIndex((l) => '#' + l.id === location.hash); if (i >= 0) goLevel(i, instant); }
+window.addEventListener('hashchange', () => fromHash(false));
+fromHash(true); view.zc = view.zt = scrollZ();
+requestAnimationFrame(frameLoop);
+})();
+</script>
+<!-- artifact:end -->
+</body>
+</html>
