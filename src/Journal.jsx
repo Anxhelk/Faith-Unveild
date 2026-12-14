@@ -1,5 +1,6 @@
 import React from 'react'
 import './journal.css'
+import DailyAnchor from './DailyAnchor.jsx'
 import Guide, { StartHere, destinations } from './Guide.jsx'
 
 const posts = [
@@ -66,7 +67,7 @@ export default function Journal({ slug }) {
         <a className="brand" href="/">Faith Unveiled</a>
         <nav aria-label="Main">
           <a href="/#start">Start here</a>
-          <a href="/#reflections">Reflections</a>
+          <a href="/?guide=daily-anchor">The Daily Anchor</a>
           <a href="/prayer-book/">Prayers</a>
           <a href="/?guide=mass">Mass</a>
           <a href="/?guide=study">Bible study</a>
@@ -75,7 +76,7 @@ export default function Journal({ slug }) {
         </nav>
       </header>
       <main>
-        {destinations.some(([id]) => id === guide) ? <Guide id={guide} /> : post ? (
+        {guide === 'daily-anchor' ? <DailyAnchor /> : destinations.some(([id]) => id === guide) ? <Guide id={guide} /> : post ? (
           <article>
             <small>{post.category}</small>
             <h1>{post.title}</h1>
