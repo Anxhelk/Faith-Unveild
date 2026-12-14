@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from "react"
 import { AnimatePresence } from "framer-motion"
 import Deck from "./components/Deck.jsx"
 import Card from "./components/Card.jsx"
+import declarations from "./data/declarations.json"
 import PROMISES from "./data/promises.json"
 import { parsePDFToCards } from "./utils/pdf.js"
 
@@ -16,7 +17,7 @@ export default function App() {
   const deck = useMemo(() => {
     // merge & tag
     const promises = PROMISES.map(p => ({ ...p, source: "promise" }))
-    return [...promises, ...pdfCards]
+    return [...promises, ...declarations.map(text => ({ text })), ...pdfCards]
   }, [pdfCards])
 
   const draw = () => {
@@ -42,12 +43,16 @@ export default function App() {
     <div className="body-bg min-h-screen flex items-center justify-center">
       <div className="absolute inset-0 bg-black/30" />
       <div className="relative z-10 w-full max-w-6xl px-4 py-8">
-        <header className="flex items-center justify-between mb-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <div className="text-3xl font-serif text-cream drop-shadow">Faith Unveiled</div>
-            <div className="hidden sm:block text-cream/80">— Prayers, Declarations & Promises</div>
+            <a href="/" className="text-3xl font-serif text-cream drop-shadow">Faith Unveiled</a>
+            <div className="hidden lg:block text-cream/80">— Prayers, Declarations & Promises</div>
           </div>
           <div className="flex items-center gap-3">
+            <a href="/prayer-book/"
+              className="inline-flex items-center h-11 px-4 rounded-xl bg-navy text-cream font-sans font-semibold shadow-soft hover:opacity-90">
+              Prayer Book
+            </a>
             <input
               ref={fileRef}
               type="file"
@@ -74,7 +79,7 @@ export default function App() {
         </main>
 
         <footer className="mt-8 text-center text-cream/80 text-sm">
-          <span className="font-sans">Deck includes {PROMISES.length} Bible promises + {pdfCards.length} uploaded declarations.</span>
+          <span className="font-sans">Deck includes {PROMISES.length} Bible promises + {declarations.length} declarations + {pdfCards.length} uploaded declarations.</span>
         </footer>
       </div>
     </div>
