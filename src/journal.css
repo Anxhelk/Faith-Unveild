@@ -1,0 +1,82 @@
+.journal {
+  min-height: 100vh;
+  background: #faf8f2;
+  color: #142738;
+  font: 1.12rem/1.65 Georgia, serif;
+}
+.journal header, .journal main {
+  width: min(1160px, 91%);
+  margin: auto;
+}
+.journal header, .journal nav, .journal .tools, .journal .prayers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.journal header, .journal .prayers {
+  justify-content: space-between;
+  padding: 1.6rem 0;
+  border-bottom: 1px solid #d3caba;
+}
+.journal nav, .journal small, .journal .action, .journal .tools {
+  font: 600 .88rem/1.55 Montserrat, sans-serif;
+}
+.journal .brand, .journal h1, .journal h2, .journal h3, .journal strong {
+  font-family: 'Playfair Display', Georgia, serif;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+.journal .brand { font-size: 1.85rem; font-weight: 700 }
+.journal a:hover, .journal button:hover { text-decoration: underline; text-underline-offset: .3em }
+.journal small { color: #81542b; letter-spacing: .13em; text-transform: uppercase; font-size: .73rem }
+.journal h1 { font-size: clamp(2.65rem,5.25vw,4.7rem); margin: .32em 0 }
+.journal h2 { font-size: clamp(1.65rem,3vw,2.3rem); margin: 1.55em 0 .8em }
+.journal h3 { font-size: 1.8rem; margin: .4em 0 }
+.journal .feature, .journal .stories, .journal .paths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+.journal .feature { align-items: center; padding: 3rem 0; gap: 6% }
+.journal img { width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 1.25rem }
+.journal .feature img { aspect-ratio: 5/4; margin: 0 }
+.journal .action, .journal .tools button, .journal .tools a {
+  display: inline-block;
+  background: #142738;
+  color: #fffaf2;
+  padding: .85rem 1.15rem;
+  text-decoration: none;
+  border-radius: .25rem;
+}
+.journal .action { margin-top: 1.6rem }
+.journal .prayers { border-top: 1px solid #d3caba }
+.journal .prayers h2 { margin: 0; font-size: 1.65rem; font-style: italic }
+.journal .prayers a, .journal article a:not(.action, .tools a) { color: #77481e; text-decoration: underline; text-underline-offset: .2em }
+.journal .paths { grid-template-columns: repeat(4,1fr); gap: 1rem }
+.journal .paths a { padding: 1.25rem; background: #eee9dd; font-size: 1rem }
+.journal strong { display: block; font-size: 1.25rem; margin-bottom: .65rem }
+.journal main { padding-bottom: 5rem }
+.journal article { max-width: 42rem; margin: 3rem auto; font-size: 1.22rem }
+.journal article p { margin: 1.15em 0 }
+.journal article .intro { font-size: 1.42rem; font-style: italic }
+.journal footer { border-top: 1px solid #d3caba; margin-top: 3rem; padding-top: 1.2rem }
+@media (max-width: 930px) {
+  .journal .paths { grid-template-columns: 1fr 1fr }
+  .journal nav { gap: .7rem 1rem; font-size: .82rem }
+}
+@media (max-width: 700px) {
+  .journal .feature, .journal .stories { grid-template-columns: 1fr; gap: 1.6rem }
+  .journal .feature { padding: 1.6rem 0 }
+  .journal .feature img { grid-row: 1; aspect-ratio: 16/9 }
+  .journal header { gap: .9rem; padding: 1.15rem 0 }
+  .journal .paths { grid-template-columns: 1fr }
+  .journal article { margin-top: 1.6rem }
+}
+@media print {
+  .journal header, .journal .tools, .journal footer { display: none }
+  .journal article { margin: 0; font-size: 11pt }
+  .journal h1 { font-size: 24pt }
+  .journal h2 { font-size: 16pt; break-after: avoid }
+  .journal article section { break-inside: avoid }
+}
